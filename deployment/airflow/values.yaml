@@ -1,0 +1,191 @@
+# chart: airflow 1.18.0
+# NOTE: user-supplied overrides only (diff vs chart defaults)
+---
+apiServer:
+  livenessProbe:
+    initialDelaySeconds: 30
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  startupProbe:
+    failureThreshold: 15
+config:
+  core:
+    remote_logging: 'True'
+  logging:
+    remote_base_log_folder: s3://airflow-logs
+    remote_log_conn_id: minio
+    remote_logging: 'True'
+createUserJob:
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+dagProcessor:
+  resources:
+    limits:
+      cpu: 600m
+      memory: 1Gi
+    requests:
+      cpu: 300m
+      memory: 512Mi
+dags:
+  gitSync:
+    branch: dev
+    enabled: true
+    knownHosts: 'gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf
+
+      '
+    repo: git@gitlab.com:neonstudio/bnctl-data-warehouse/airflow_orchestration.git
+    sshKeySecret: airflow-ssh-secret
+    subPath: dags
+data:
+  metadataConnection:
+    db: airflow
+    host: cluster-postgresql-primary.bnctl-postgres-development-ns.svc.cluster.local
+    pass: airflow_secure_password
+    user: airflow
+env:
+- name: AIRFLOW__LOGGING__REMOTE_LOGGING
+  value: 'True'
+- name: AIRFLOW__LOGGING__REMOTE_BASE_LOG_FOLDER
+  value: s3://airflow-logs
+- name: AIRFLOW__LOGGING__REMOTE_LOG_CONN_ID
+  value: minio
+- name: AIRFLOW_CONN_MINIO
+  value: 'aws://minioadmin:minio-secret-key-change-me@/?endpoint_url=http%3A%2F%2Fminio-svc.bnctl-minio-development-ns.svc.cluster.local%3A9000
+
+    '
+executor: KubernetesExecutor
+flower:
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+images:
+  airflow:
+    repository: congtvjits/airflow-dbt-3.0.2
+    tag: v1.1
+ingress:
+  enabled: true
+  web:
+    annotations:
+      kubernetes.io/ingress.class: nginx
+      nginx.ingress.kubernetes.io/rewrite-target: /
+    enabled: true
+    host: airflow-dwh.bnctl.develop
+    hosts:
+    - name: airflow-dwh.bnctl.develop
+    ingressClassName: nginx
+    pathType: Prefix
+migrateDatabaseJob:
+  resources:
+    limits:
+      cpu: 300m
+      memory: 512Mi
+    requests:
+      cpu: 150m
+      memory: 256Mi
+pgbouncer:
+  metricsExporterSidecar:
+    resources:
+      limits:
+        cpu: 100m
+        memory: 128Mi
+      requests:
+        cpu: 50m
+        memory: 64Mi
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+postgresql:
+  enabled: false
+redis:
+  enabled: false
+  resources:
+    limits:
+      cpu: 300m
+      memory: 512Mi
+    requests:
+      cpu: 150m
+      memory: 256Mi
+scheduler:
+  logGroomerSidecar:
+    resources:
+      limits:
+        cpu: 100m
+        memory: 128Mi
+      requests:
+        cpu: 50m
+        memory: 64Mi
+  resources:
+    limits:
+      cpu: 800m
+      memory: 1536Mi
+    requests:
+      cpu: 400m
+      memory: 768Mi
+statsd:
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+triggerer:
+  logGroomerSidecar:
+    resources:
+      limits:
+        cpu: 100m
+        memory: 128Mi
+      requests:
+        cpu: 50m
+        memory: 64Mi
+  persistence:
+    size: 5Gi
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+webserver:
+  resources:
+    limits:
+      cpu: 800m
+      memory: 1536Mi
+    requests:
+      cpu: 400m
+      memory: 768Mi
+  service:
+    ports:
+    - name: airflow-ui
+      port: 8080
+      targetPort: 8080
+workers:
+  persistence:
+    size: 5Gi
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+
