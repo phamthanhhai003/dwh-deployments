@@ -47,11 +47,37 @@ MSSQL (CDC source)
 kubectl >= 1.28
 helm >= 3.12
 
-# StorageClass mặc định: longhorn (phải có trên cluster)
-kubectl get storageclass
-
 # Kubeconfig trỏ đúng cluster
 kubectl cluster-info
+```
+
+### StorageClass — Longhorn (bắt buộc)
+
+Toàn bộ PVC dùng StorageClass `longhorn`. Kiểm tra trước khi deploy:
+
+```bash
+kubectl get storageclass
+# Phải thấy: longhorn (default)   driver.longhorn.io
+```
+
+Nếu chưa có, `deploy.sh` sẽ hỏi cài tự động. Hoặc cài thủ công:
+
+```bash
+# Prerequisites trên từng worker node
+# Ubuntu/Debian
+apt-get install -y open-iscsi nfs-common
+# RHEL/CentOS
+yum install -y iscsi-initiator-utils nfs-utils && systemctl enable --now iscsid
+
+# Cài Longhorn v1.7.0
+kubectl apply -f https://raw.githubusercontent.com/longhorn/longhorn/v1.7.0/deploy/longhorn.yaml
+
+# Chờ ready
+kubectl wait pod --all -n longhorn-system --for=condition=ready --timeout=300s
+
+# Set default StorageClass
+kubectl patch storageclass longhorn \
+  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
 ```
 
 ---
