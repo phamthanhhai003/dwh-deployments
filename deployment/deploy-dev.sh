@@ -105,10 +105,6 @@ if [[ "$SKIP_SECRETS" == "false" ]]; then
     --from-literal=rootUser="$MINIO_USER" \
     --from-literal=rootPassword="$DEV_PASS"
 
-  apply_secret bnctl-postgres-development-ns cluster-postgresql \
-    --from-literal=postgres-password="$DEV_PASS" \
-    --from-literal=password="$DEV_PASS"
-
   apply_secret bnctl-redis-development-ns redis-ha \
     --from-literal=redis-password="$DEV_PASS"
 
@@ -171,11 +167,10 @@ fi
 
 # Fix role passwords nếu roles đã tồn tại với password cũ
 info "Ensuring role passwords match secrets..."
-$KUBECTL exec -n bnctl-postgres-development-ns cluster-postgresql-0 -- \
-  bash -c "PGPASSWORD='$DEV_PASS' psql -U postgres -c \"
-    ALTER ROLE airflow PASSWORD '${DEV_PASS}';
-    ALTER ROLE hive_user PASSWORD '${DEV_PASS}';
-  \"" 2>/dev/null || true
+$KUBECTL exec -n bnctl-postgres-development-ns cluster-postgresql-0 -c postgresql -- \
+  sh -c "PGPASSWORD=\$(cat \$POSTGRES_PASSWORD_FILE) psql -U postgres -c \
+    \"ALTER ROLE airflow PASSWORD '${DEV_PASS}'; ALTER ROLE hive_user PASSWORD '${DEV_PASS}';\"" \
+  2>/dev/null || true
 
 # ── [3] Redis ─────────────────────────────────────────────────────────────────
 step "[3/9] Redis"
