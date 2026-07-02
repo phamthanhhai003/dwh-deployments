@@ -1,0 +1,79 @@
+# chart: airflow 1.18.0  |  dev sizing — KubernetesExecutor, minimal resources
+---
+executor: KubernetesExecutor
+
+# Secrets — override bằng deploy.sh collect_secrets() hoặc set tay
+fernetKeySecretName: airflow-fernet-key
+apiSecretKeySecretName: airflow-api-secret-key
+jwtSecretName: airflow-jwt-secret
+
+data:
+  metadataSecretName: airflow-metadata
+  brokerUrlSecretName: null
+
+apiServer:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+  service:
+    type: NodePort
+    ports:
+      - name: api-server
+        port: 8080
+        nodePort: 31080
+
+scheduler:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 768Mi
+    requests:
+      cpu: 200m
+      memory: 384Mi
+
+dagProcessor:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+triggerer:
+  replicas: 1
+  resources:
+    limits:
+      cpu: 300m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+workers:
+  replicas: 0  # KubernetesExecutor — không cần worker StatefulSet
+
+logs:
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClassName: hostpath
+
+dags:
+  persistence:
+    enabled: false
+  gitSync:
+    enabled: false   # dev: tắt git-sync, dùng DAG qua ConfigMap hoặc mount tay
+
+postgresql:
+  enabled: false  # dùng external PostgreSQL (deploy riêng)
+
+redis:
+  enabled: false  # KubernetesExecutor không cần Redis

@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hive-metastore
+  namespace: bnctl-hive-development-ns
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: hive-metastore
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: hive-metastore
+    spec:
+      containers:
+      - env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: metastore-db-password
+              name: hive-metastore-secret
+        image: tranconggg/hive-metastore:v2
+        imagePullPolicy: IfNotPresent
+        name: hive-metastore
+        ports:
+        - containerPort: 9083
+          protocol: TCP
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 200m
+            memory: 512Mi
+        volumeMounts:
+        - mountPath: /opt/apache-hive-metastore-3.0.0-bin/conf/metastore-site.xml
+          name: metastore-cfg-vol
+          subPath: metastore-site.xml
+        - mountPath: /opt/apache-hive-metastore-3.0.0-bin/conf/hive-site.xml
+          name: metastore-cfg-vol
+          subPath: hive-site.xml
+        - mountPath: /opt/hadoop/etc/hadoop/core-site.xml
+          name: metastore-cfg-vol
+          subPath: core-site.xml
+      restartPolicy: Always
+      volumes:
+      - configMap:
+          name: metastore-cfg
+        name: metastore-cfg-vol

@@ -19,7 +19,7 @@
 -- ── Airflow metadata DB ──────────────────────────────────────────
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'airflow') THEN
-    CREATE ROLE airflow LOGIN PASSWORD 'airflow_secure_password';
+    CREATE ROLE airflow LOGIN PASSWORD 'phamthanhhai003';
   END IF;
 END $$;
 SELECT 'CREATE DATABASE airflow OWNER airflow'
@@ -28,7 +28,7 @@ SELECT 'CREATE DATABASE airflow OWNER airflow'
 -- ── Hive Metastore DB ────────────────────────────────────────────
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hive_user') THEN
-    CREATE ROLE hive_user LOGIN PASSWORD 'hive_password';
+    CREATE ROLE hive_user LOGIN PASSWORD 'phamthanhhai003';
   END IF;
 END $$;
 SELECT 'CREATE DATABASE hive_metastore OWNER hive_user'

@@ -1,0 +1,49 @@
+# chart: minio 5.1.0  |  dev sizing — Docker Desktop / single-node k8s
+# StorageClass: hostpath (Docker Desktop default)
+---
+mode: standalone
+replicas: 1
+
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClassName: hostpath
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 200m
+    memory: 256Mi
+
+buckets:
+- name: raw
+  policy: none
+  purge: false
+- name: hive-warehouse
+  policy: none
+  purge: false
+- name: checkpoint
+  policy: none
+  purge: false
+- name: spark-scripts
+  policy: none
+  purge: false
+- name: dremio
+  policy: none
+  purge: false
+- name: airflow-logs
+  policy: none
+  purge: false
+
+rootUser: minioadmin
+rootPassword: minio-secret-key-change-me
+
+service:
+  type: NodePort
+  nodePort: 31002
+
+consoleService:
+  type: NodePort
+  nodePort: 31001

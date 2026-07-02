@@ -1,0 +1,84 @@
+# Dremio OSS — dev single node, official image (bitnami image no longer free)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dremio-data
+  namespace: bnctl-dremio-development-ns
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: hostpath
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dremio
+  namespace: bnctl-dremio-development-ns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dremio
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: dremio
+    spec:
+      containers:
+      - name: dremio
+        image: dremio/dremio-oss:26.0
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 9047   # UI
+        - containerPort: 31010  # JDBC/ODBC
+        - containerPort: 32010  # Flight
+        env:
+        - name: DREMIO_MAX_HEAP_MEMORY_SIZE_MB
+          value: "1536"
+        - name: DREMIO_MAX_DIRECT_MEMORY_SIZE_MB
+          value: "1024"
+        resources:
+          limits:
+            cpu: "1"
+            memory: 3Gi
+          requests:
+            cpu: 500m
+            memory: 2Gi
+        volumeMounts:
+        - name: dremio-data
+          mountPath: /opt/dremio/data
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 9047
+          initialDelaySeconds: 60
+          periodSeconds: 15
+          failureThreshold: 10
+      volumes:
+      - name: dremio-data
+        persistentVolumeClaim:
+          claimName: dremio-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dremio
+  namespace: bnctl-dremio-development-ns
+spec:
+  type: NodePort
+  selector:
+    app: dremio
+  ports:
+  - name: web
+    port: 9047
+    targetPort: 9047
+    nodePort: 31047
+  - name: jdbc
+    port: 31010
+    targetPort: 31010
+    nodePort: 31100

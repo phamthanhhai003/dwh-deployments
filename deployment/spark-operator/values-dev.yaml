@@ -1,0 +1,8 @@
+# chart: spark-operator 2.5.0  |  dev sizing — same as prod (already minimal)
+---
+spark:
+  jobNamespaces:
+  - bnctl-spark2-development-ns
+
+webhook:
+  enable: true

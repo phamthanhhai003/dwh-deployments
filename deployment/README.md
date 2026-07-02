@@ -40,6 +40,45 @@ MSSQL (CDC source)
 
 ---
 
+## Môi trường
+
+| | Prod (RKE2) | Dev (Docker Desktop) |
+|---|---|---|
+| StorageClass | `longhorn` | `hostpath` |
+| Values file | `values-full.yaml` | `values-dev.yaml` |
+| ELK | ✅ | ❌ bỏ qua |
+| RAM yêu cầu | ~32GB | ~12GB |
+| Deploy command | `bash deploy.sh helm` | `bash deploy-dev.sh` |
+
+### Dev — Docker Desktop sizing
+
+| Service | RAM limit (dev) | Replicas | Ghi chú |
+|---|---|---|---|
+| MinIO | 512Mi | 1 | standalone mode |
+| PostgreSQL | 512Mi | 1 | standalone, no replication |
+| Redis | 256Mi | 1 | master only, no sentinel |
+| Hive Metastore | 1Gi | 1 | manifests-dev/ |
+| Dremio | 2Gi | 1 | coordinator only, no executor |
+| Kafka (Strimzi operator) | ~200Mi | 1 | — |
+| Spark Operator | ~256Mi | 1 | — |
+| Airflow | 512Mi/component | 1 | KubernetesExecutor |
+| Jenkins | 512Mi | 1 | — |
+| **Total** | **~10–12GB** | | |
+
+### Dev — Chuẩn bị Docker Desktop
+
+1. Mở Docker Desktop → **Settings → Resources** → cấp tối thiểu **14GB RAM**
+2. **Settings → Kubernetes** → tick **Enable Kubernetes** → Apply & Restart
+3. Verify:
+
+```bash
+kubectl config get-contexts        # phải có docker-desktop
+kubectl config use-context docker-desktop
+kubectl cluster-info               # Kubernetes control plane running at 127.0.0.1:6443
+```
+
+---
+
 ## Prerequisites
 
 ```bash
@@ -47,8 +86,11 @@ MSSQL (CDC source)
 kubectl >= 1.28
 helm >= 3.12
 
-# StorageClass mặc định: longhorn (phải có trên cluster)
-kubectl get storageclass
+# Prod: StorageClass longhorn phải có trên cluster
+kubectl get storageclass longhorn
+
+# Dev (Docker Desktop): dùng hostpath — built-in, không cần cài thêm
+kubectl get storageclass hostpath
 
 # Kubeconfig trỏ đúng cluster
 kubectl cluster-info
@@ -239,20 +281,33 @@ helm repo update
 > **Bắt buộc hoàn thành Bước 2 (tạo secrets) trước khi chạy script.**
 
 ```bash
-# Cluster mới — DÙNG HELM (đầy đủ CRD, RBAC, ServiceAccounts, init Jobs)
+# Prod cluster mới — DÙNG HELM (đầy đủ CRD, RBAC, ServiceAccounts, init Jobs)
 bash deployment/deploy.sh helm
 
+# Dev — Docker Desktop / máy cá nhân (non-interactive, credentials hardcode phamthanhhai003)
+bash deployment/deploy-dev.sh
+
+# Redeploy dev — secrets + DB đã có sẵn
+bash deployment/deploy-dev.sh --skip-secrets --skip-init-db
+
+# Redeploy dev — chỉ skip secrets
+bash deployment/deploy-dev.sh --skip-secrets
+
 # Manifest mode — CHỈ để inspect/restore workload trên cluster đã có RBAC
-bash deployment/deploy.sh manifest   # sẽ cảnh báo + hỏi xác nhận
+bash deployment/deploy.sh manifest --skip-secrets   # sẽ cảnh báo + hỏi xác nhận
 ```
 
-Script tự động:
-- Tạo namespaces
-- Add Helm repos + update (chỉ mode helm)
-- Cài CRDs trước (Strimzi, Spark — manifest mode)
-- Deploy 10 services đúng thứ tự với `kubectl wait` giữa các bước
-- Patch Airflow image sau deploy
-- Apply DAG ConfigMap patches
+**`deploy.sh`** (prod):
+- Interactive — hỏi credentials từng service
+- Deploy 10 services đúng thứ tự với `kubectl wait`
+- Patch Airflow image + apply DAG ConfigMap sau deploy
+
+**`deploy-dev.sh`** (dev — Docker Desktop):
+- Non-interactive — credentials hardcode (`phamthanhhai003` / MSSQL `Admin@123456`)
+- Tự fix PG role passwords sau init DB (tránh auth mismatch)
+- Bỏ ELK, bỏ image patch, bỏ DAG ConfigMap
+- Context cố định: `docker-desktop`
+- Flags: `--skip-secrets`, `--skip-init-db`
 
 > ⚠️ **Helm mode là path deploy được hỗ trợ.** Chart tự xử lý CRD, RBAC,
 > ServiceAccount, và init Jobs (Airflow db-migrate / create-user).

@@ -1,0 +1,65 @@
+# chart: dremio 3.0.13  |  dev sizing — coordinator only, no executor HA
+---
+masterCoordinator:
+  replicaCount: 1
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClass: hostpath
+  resources:
+    limits:
+      cpu: 1
+      memory: 2Gi
+    requests:
+      cpu: 500m
+      memory: 2Gi
+  extraEnvVars:
+  - name: DREMIO_MAX_HEAP_SIZE_MB
+    value: "1536"
+
+coordinator:
+  replicaCount: 0   # chỉ dùng masterCoordinator
+
+executor:
+  common:
+    replicaCount: 0  # tắt executor — dev dùng coordinator chạy query luôn
+    persistence:
+      enabled: true
+      size: 5Gi
+      storageClass: hostpath
+
+zookeeper:
+  replicaCount: 1
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: hostpath
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+externalS3:
+  accessKeyID: minioadmin
+  accessKeySecret: minio-secret-key-change-me
+  authentication: accesskey
+  bucket: dremio
+  disableCertChecking: true
+  host: minio.bnctl-minio-development-ns.svc.cluster.local
+  path: /dremio
+  port: 9000
+  protocol: http
+  region: us-east-1
+
+minio:
+  enabled: false
+
+service:
+  type: NodePort
+  nodePorts:
+    web: "31047"
+    client: "31100"
+    flight: "31220"

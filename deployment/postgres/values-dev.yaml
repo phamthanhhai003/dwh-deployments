@@ -1,0 +1,25 @@
+# chart: postgresql 18.0.11  |  dev sizing — standalone, no replication
+---
+architecture: standalone
+
+auth:
+  postgresPassword: change-me-dev
+
+primary:
+  persistence:
+    enabled: true
+    size: 2Gi
+    storageClass: hostpath
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+  service:
+    type: NodePort
+    nodePorts:
+      postgresql: "31432"

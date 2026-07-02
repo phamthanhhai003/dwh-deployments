@@ -1,0 +1,26 @@
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaNodePool
+metadata:
+  name: broker
+  namespace: bnctl-kafka-development-ns
+  labels:
+    strimzi.io/cluster: cdc
+spec:
+  replicas: 1
+  roles:
+  - broker
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  storage:
+    type: jbod
+    volumes:
+    - id: 0
+      type: persistent-claim
+      size: 2Gi
+      class: hostpath
+      deleteClaim: true

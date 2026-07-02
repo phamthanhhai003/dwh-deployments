@@ -1296,7 +1296,86 @@ airflow dags trigger accounting_pipeline_model \
 <!-- SECTION 8 — TROUBLESHOOTING                                    -->
 <!-- ══════════════════════════════════════════════════════════════ -->
 <div class="section">
-<h1>8. Troubleshooting</h1>
+<h1>8. Môi trường Dev — Docker Desktop</h1>
+
+<div class="callout callout-info">
+  <span class="callout-title">Dev vs Prod</span>
+  Môi trường dev dùng <code>values-dev.yaml</code> với sizing nhỏ hơn, bỏ ELK, StorageClass <code>hostpath</code>.
+  Script riêng <code>deploy-dev.sh</code> — non-interactive, credentials hardcode, tự fix PG role passwords.
+</div>
+
+<h2>8.1 Yêu cầu máy cá nhân</h2>
+<table>
+  <tr><th>Thứ</th><th>Yêu cầu</th><th>Ghi chú</th></tr>
+  <tr><td>RAM cấp cho Docker Desktop</td><td>≥ 14 GB</td><td>Settings → Resources → Memory</td></tr>
+  <tr><td>Disk</td><td>≥ 40 GB trống</td><td>PVC hostpath lưu trong Docker VM</td></tr>
+  <tr><td>Kubernetes</td><td>Bật trong Docker Desktop</td><td>Settings → Kubernetes → Enable</td></tr>
+  <tr><td>kubectl context</td><td><code>docker-desktop</code></td><td><code>kubectl config use-context docker-desktop</code></td></tr>
+</table>
+
+<h2>8.2 Dev sizing — so sánh với prod</h2>
+<table>
+  <tr><th>Service</th><th>Prod RAM</th><th>Dev RAM</th><th>Thay đổi</th></tr>
+  <tr><td>MinIO</td><td>2Gi × 2</td><td>512Mi × 1</td><td>standalone mode, 1 replica</td></tr>
+  <tr><td>PostgreSQL</td><td>2Gi × 2</td><td>512Mi × 1</td><td>standalone, no replication</td></tr>
+  <tr><td>Redis</td><td>2Gi × 3 + sentinel</td><td>256Mi × 1</td><td>master only, no sentinel</td></tr>
+  <tr><td>Hive Metastore</td><td>4Gi</td><td>1Gi</td><td>manifests-dev/deployment.yaml</td></tr>
+  <tr><td>Dremio</td><td>4Gi × 3 components</td><td>2Gi × 1 coordinator</td><td>no executor, heap 1536MB</td></tr>
+  <tr><td>Kafka (Strimzi)</td><td>—</td><td>—</td><td>không đổi (operator đã nhẹ)</td></tr>
+  <tr><td>Spark Operator</td><td>~256Mi</td><td>~256Mi</td><td>không đổi</td></tr>
+  <tr><td>Airflow</td><td>~4Gi tổng</td><td>512Mi/component</td><td>KubernetesExecutor, no workers</td></tr>
+  <tr><td>Jenkins</td><td>1Gi</td><td>512Mi</td><td>—</td></tr>
+  <tr><td>ELK</td><td>~4Gi</td><td>❌ bỏ qua</td><td><code>--dev</code> tự skip</td></tr>
+  <tr style="font-weight:600"><td>Tổng</td><td>~28–32 GB</td><td>~10–12 GB</td><td></td></tr>
+</table>
+
+<h2>8.3 Cách chạy dev</h2>
+<div class="cmd-block">
+  <div class="cmd-block-header">bash — deploy lên Docker Desktop</div>
+  <pre><span class="comment"># 1. Switch context sang Docker Desktop</span>
+kubectl config use-context docker-desktop
+kubectl cluster-info   <span class="comment"># verify: 127.0.0.1:6443</span>
+
+<span class="comment"># 2. Fresh deploy — tự apply secrets + init DB</span>
+bash deploy-dev.sh
+
+<span class="comment"># 3. Redeploy — secrets + DB đã có sẵn</span>
+bash deploy-dev.sh <span class="flag">--skip-secrets</span> <span class="flag">--skip-init-db</span>
+
+<span class="comment"># 4. Redeploy — chỉ skip secrets</span>
+bash deploy-dev.sh <span class="flag">--skip-secrets</span></pre>
+</div>
+
+<div class="callout callout-info">
+  <span class="callout-title">deploy-dev.sh vs deploy.sh --dev</span>
+  <code>deploy-dev.sh</code> là script riêng cho dev: non-interactive (không hỏi password), hardcode
+  credential <code>phamthanhhai003</code> cho mọi service (MSSQL dùng <code>Admin@123456</code> trên
+  Windows host). Tự fix PostgreSQL role passwords sau <code>init-dwh-databases.sql</code> để tránh
+  lỗi auth mismatch. Bỏ ELK, image patch, DAG ConfigMap.
+</div>
+
+<div class="callout callout-warning">
+  <span class="callout-title">StorageClass</span>
+  Dev dùng <code>storageClass: hostpath</code> — Docker Desktop default. Nếu dùng minikube thì đổi thành <code>standard</code>. Data lưu trong Docker VM, mất khi xóa cluster.
+</div>
+
+<h2>8.4 Truy cập UI trên dev</h2>
+<p>Docker Desktop expose NodePort qua <code>localhost</code> trực tiếp — không cần Ingress.</p>
+<table>
+  <tr><th>Service</th><th>URL</th><th>NodePort</th></tr>
+  <tr><td>Airflow</td><td><code>http://localhost:31080</code></td><td>31080</td></tr>
+  <tr><td>MinIO Console</td><td><code>http://localhost:31001</code></td><td>31001</td></tr>
+  <tr><td>MinIO API</td><td><code>http://localhost:31002</code></td><td>31002</td></tr>
+  <tr><td>Dremio</td><td><code>http://localhost:31047</code></td><td>31047</td></tr>
+  <tr><td>PostgreSQL</td><td><code>localhost:31432</code></td><td>31432</td></tr>
+  <tr><td>Jenkins</td><td><code>http://localhost:31006</code></td><td>31006</td></tr>
+  <tr><td>Kafka UI</td><td>port-forward thủ công</td><td>—</td></tr>
+</table>
+
+</div>
+
+<div class="section">
+<h1>9. Troubleshooting</h1>
 
 <table>
   <tr>
@@ -1346,7 +1425,7 @@ airflow dags trigger accounting_pipeline_model \
   </tr>
 </table>
 
-<h2>8.1 Chạy lại một service cụ thể</h2>
+<h2>9.1 Chạy lại một service cụ thể</h2>
 <div class="cmd-block">
   <div class="cmd-block-header">bash — upgrade Helm release đơn lẻ</div>
   <pre><span class="comment"># Ví dụ: upgrade lại Airflow</span>
@@ -1360,7 +1439,7 @@ kubectl rollout restart deployment/airflow-scheduler \
   -n bnctl-airflow-development-ns</pre>
 </div>
 
-<h2>8.2 Reset và deploy lại toàn bộ</h2>
+<h2>9.2 Reset và deploy lại toàn bộ</h2>
 <div class="callout callout-danger">
   <span class="callout-title">DESTRUCTIVE — xóa toàn bộ data</span>
   Chỉ dùng trong môi trường development khi muốn reset sạch. Không dùng trên production.

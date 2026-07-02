@@ -4,7 +4,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="${1:-helm}"  # helm | manifest
 SKIP_SECRETS=false
-for arg in "$@"; do [[ "$arg" == "--skip-secrets" ]] && SKIP_SECRETS=true; done
+DEV_MODE=false
+for arg in "$@"; do
+  [[ "$arg" == "--skip-secrets" ]] && SKIP_SECRETS=true
+  [[ "$arg" == "--dev" ]] && DEV_MODE=true
+done
+
+# Values file suffix: values-dev.yaml cho --dev, values-full.yaml cho prod
+values_file() { local svc=$1; [[ "$DEV_MODE" == "true" ]] && echo "$SCRIPT_DIR/$svc/values-dev.yaml" || echo "$SCRIPT_DIR/$svc/values-full.yaml"; }
+hive_manifests() { [[ "$DEV_MODE" == "true" ]] && echo "$SCRIPT_DIR/hive/manifests-dev/" || echo "$SCRIPT_DIR/hive/manifests/"; }
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
 info()    { echo -e "${GREEN}[INFO]${NC} $*"; }
@@ -16,7 +24,7 @@ ask_pass(){ read -rsp "  $1: " "$2"; echo; }
 
 usage() {
   cat <<EOF
-Usage: $0 [helm|manifest] [--skip-secrets]
+Usage: $0 [helm|manifest] [--skip-secrets] [--dev]
 
 Modes:
   helm            Deploy via Helm charts (default, recommended for fresh cluster)
@@ -24,11 +32,14 @@ Modes:
 
 Flags:
   --skip-secrets  Bỏ qua bước nhập secret (dùng khi secrets đã tồn tại trên cluster)
+  --dev           Dùng values-dev.yaml (sizing nhỏ cho Docker Desktop / máy cá nhân)
+                  StorageClass: hostpath | RAM tổng ~10GB | bỏ ELK
 
 Examples:
-  $0 helm                   # Fresh cluster — nhập secrets rồi deploy
-  $0 helm --skip-secrets    # Redeploy — secrets đã có sẵn
-  $0 manifest --skip-secrets
+  $0 helm                        # Fresh prod cluster
+  $0 helm --dev                  # Docker Desktop / personal machine
+  $0 helm --dev --skip-secrets   # Redeploy dev — secrets đã có sẵn
+  $0 helm --skip-secrets         # Redeploy prod
 
 Secrets được tạo interactively ở đầu script.
 Bỏ trống → bỏ qua secret đó (phải đã tồn tại trên cluster).
@@ -116,8 +127,10 @@ collect_secrets() {
   ask_pass "Airflow DB password  (role 'airflow')  [Enter = same as postgres-password]" AIRFLOW_DB_PASS
   [[ -z "$AIRFLOW_DB_PASS" ]] && { AIRFLOW_DB_PASS="$PG_PASS"; info "  → Airflow DB password = postgres-password"; }
 
-  ask      "PostgreSQL host  [cluster-postgresql-primary.bnctl-postgres-development-ns]" _v
-  AIRFLOW_DB_HOST="${_v:-cluster-postgresql-primary.bnctl-postgres-development-ns}"
+  _pg_default="cluster-postgresql-primary.bnctl-postgres-development-ns"
+  [[ "$DEV_MODE" == "true" ]] && _pg_default="cluster-postgresql.bnctl-postgres-development-ns"
+  ask      "PostgreSQL host  [${_pg_default}]" _v
+  AIRFLOW_DB_HOST="${_v:-${_pg_default}}"
 
   ask_pass "hive_user DB password  (role 'hive_user')  [Enter = same as postgres-password]" HIVE_DB_PASS
   [[ -z "$HIVE_DB_PASS" ]] && { HIVE_DB_PASS="$PG_PASS"; info "  → hive_user password = postgres-password"; }
@@ -366,20 +379,27 @@ helm_install() {
 # ── 1. MinIO ─────────────────────────────────────────────────────
 info "==> [1/10] MinIO"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install minio minio/minio 5.1.0 "$SCRIPT_DIR/minio/values-full.yaml" bnctl-minio-development-ns
+  helm_install minio minio/minio 5.1.0 "$(values_file minio)" bnctl-minio-development-ns
 else
   kubectl apply -f "$SCRIPT_DIR/minio/manifests/" -n bnctl-minio-development-ns
 fi
-wait_sts minio bnctl-minio-development-ns 300s
+# standalone mode = Deployment, distributed = StatefulSet
+if [[ "$DEV_MODE" == "true" ]]; then
+  wait_deploy minio bnctl-minio-development-ns 300s
+else
+  wait_sts minio bnctl-minio-development-ns 300s
+fi
 
 # ── 2. PostgreSQL ────────────────────────────────────────────────
 info "==> [2/10] PostgreSQL"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install cluster bitnami/postgresql 18.0.11 "$SCRIPT_DIR/postgres/values-full.yaml" bnctl-postgres-development-ns
+  helm_install cluster bitnami/postgresql 18.0.11 "$(values_file postgres)" bnctl-postgres-development-ns
 else
   kubectl apply -f "$SCRIPT_DIR/postgres/manifests/" -n bnctl-postgres-development-ns
 fi
-wait_sts cluster-postgresql-primary bnctl-postgres-development-ns 300s
+_pg_sts="cluster-postgresql-primary"
+[[ "$DEV_MODE" == "true" ]] && _pg_sts="cluster-postgresql"
+wait_sts "$_pg_sts" bnctl-postgres-development-ns 300s
 
 # DWH-critical DB/roles — inject passwords từ collect_secrets() nếu có
 info "Creating DWH databases (airflow, hive_metastore, etl_control, cob_control)..."
@@ -388,45 +408,59 @@ _hive_pass="${HIVE_DB_PASS:-hive_password}"
 sed -e "s|airflow_secure_password|${_airflow_pass}|g" \
     -e "s|hive_password|${_hive_pass}|g" \
     "$SCRIPT_DIR/postgres/init-dwh-databases.sql" | \
-  kubectl exec -i -n bnctl-postgres-development-ns cluster-postgresql-primary-0 -c postgresql -- \
+  _pg_pod="${_pg_sts}-0"
+  kubectl exec -i -n bnctl-postgres-development-ns "$_pg_pod" -c postgresql -- \
     sh -c 'PGPASSWORD=$(cat $POSTGRES_PASSWORD_FILE) psql -U postgres -v ON_ERROR_STOP=1' || \
   die "Failed to create DWH databases — Hive/Airflow sẽ không khởi động được"
 
 # ── 3. Redis ─────────────────────────────────────────────────────
 info "==> [3/10] Redis"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install redis-ha bitnami/redis 23.1.3 "$SCRIPT_DIR/redis/values-full.yaml" bnctl-redis-development-ns
+  helm_install redis-ha bitnami/redis 23.1.3 "$(values_file redis)" bnctl-redis-development-ns
 else
   kubectl apply -f "$SCRIPT_DIR/redis/manifests/" -n bnctl-redis-development-ns
 fi
-wait_sts redis-ha-node bnctl-redis-development-ns 180s
+# standalone mode = StatefulSet redis-ha-master, ha mode = redis-ha-node
+if [[ "$DEV_MODE" == "true" ]]; then
+  wait_sts redis-ha-master bnctl-redis-development-ns 180s
+else
+  wait_sts redis-ha-node bnctl-redis-development-ns 180s
+fi
 
 # ── 4. Hive Metastore ────────────────────────────────────────────
 info "==> [4/10] Hive Metastore"
-kubectl apply -f "$SCRIPT_DIR/hive/manifests/"
+kubectl apply -f "$(hive_manifests)"
 wait_deploy hive-metastore bnctl-hive-development-ns 180s
 patch_hive_minio_config
 
 # ── 5. Dremio ────────────────────────────────────────────────────
 info "==> [5/10] Dremio"
-if [[ "$MODE" == "helm" ]]; then
-  helm_install cluster bitnami/dremio 3.0.13 "$SCRIPT_DIR/dremio/values-full.yaml" bnctl-dremio-development-ns
+if [[ "$DEV_MODE" == "true" ]]; then
+  # bitnami/dremio image no longer free — dùng official dremio/dremio-oss manifest
+  kubectl apply -f "$SCRIPT_DIR/dremio/manifests-dev/"
+  wait_deploy dremio bnctl-dremio-development-ns 300s
+elif [[ "$MODE" == "helm" ]]; then
+  helm_install cluster bitnami/dremio 3.0.13 "$(values_file dremio)" bnctl-dremio-development-ns
+  wait_sts cluster-dremio-master-coordinator bnctl-dremio-development-ns 300s
 else
   kubectl apply -f "$SCRIPT_DIR/dremio/manifests/" -n bnctl-dremio-development-ns
+  wait_sts cluster-dremio-master-coordinator bnctl-dremio-development-ns 300s
 fi
-wait_sts cluster-dremio-master-coordinator bnctl-dremio-development-ns 300s
 
 # ── 6. Kafka (Strimzi) ───────────────────────────────────────────
 info "==> [6/10] Kafka (Strimzi operator)"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install strimzi-operator strimzi/strimzi-kafka-operator 0.45.0 "$SCRIPT_DIR/kafka/values-full.yaml" bnctl-kafka-development-ns
+  helm_install strimzi-operator strimzi/strimzi-kafka-operator 0.45.0 "$(values_file kafka)" bnctl-kafka-development-ns
   info "Waiting for Strimzi operator..."
   kubectl wait deployment/strimzi-cluster-operator \
     -n bnctl-kafka-development-ns --for=condition=available --timeout=120s
   info "Applying Kafka CR (KRaft)..."
+  [[ "$DEV_MODE" == "true" ]] && kubectl apply -f "$SCRIPT_DIR/kafka/kafka-nodepool-dev.yaml"
   kubectl apply -f "$SCRIPT_DIR/kafka/kafka-cr.yaml"
   info "Deploying MSSQL + Kafka UI..."
-  kubectl apply -f "$SCRIPT_DIR/kafka/mssql-kafkaui.yaml" -n bnctl-kafka-development-ns
+  _mssql_file="$SCRIPT_DIR/kafka/mssql-kafkaui.yaml"
+  [[ "$DEV_MODE" == "true" ]] && _mssql_file="$SCRIPT_DIR/kafka/mssql-kafkaui-dev.yaml"
+  kubectl apply -f "$_mssql_file" -n bnctl-kafka-development-ns
 else
   info "Installing Strimzi CRDs..."
   kubectl apply -f "$SCRIPT_DIR/kafka/crds.yaml"
@@ -435,11 +469,16 @@ else
   kubectl wait deployment/strimzi-cluster-operator \
     -n bnctl-kafka-development-ns --for=condition=available --timeout=120s
   info "Applying Kafka CR (KRaft)..."
+  [[ "$DEV_MODE" == "true" ]] && kubectl apply -f "$SCRIPT_DIR/kafka/kafka-nodepool-dev.yaml"
   kubectl apply -f "$SCRIPT_DIR/kafka/kafka-cr.yaml"
 fi
 
 info "Waiting for MSSQL ready..."
-wait_deploy mssql bnctl-kafka-development-ns 180s
+if [[ "$DEV_MODE" == "false" ]]; then
+  wait_deploy mssql bnctl-kafka-development-ns 180s
+else
+  info "Dev mode — MSSQL chạy trên Windows host, bỏ qua wait_deploy mssql."
+fi
 
 info "Waiting for Kafka brokers ready..."
 kubectl wait pod -l strimzi.io/name=cdc-kafka \
@@ -447,12 +486,14 @@ kubectl wait pod -l strimzi.io/name=cdc-kafka \
   warn "Kafka brokers not ready in 5m — Debezium may fail to connect"
 
 info "Applying Debezium Connect + MSSQL Connector CR..."
-kubectl apply -f "$SCRIPT_DIR/kafka/kafka-connect-cr.yaml"
+_connect_cr="$SCRIPT_DIR/kafka/kafka-connect-cr.yaml"
+[[ "$DEV_MODE" == "true" ]] && _connect_cr="$SCRIPT_DIR/kafka/kafka-connect-cr-dev.yaml"
+kubectl apply -f "$_connect_cr"
 
 # ── 7. Spark Operator ────────────────────────────────────────────
 info "==> [7/10] Spark Operator"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install spark-operator spark-operator/spark-operator 2.5.0 "$SCRIPT_DIR/spark-operator/values-full.yaml" spark-operator
+  helm_install spark-operator spark-operator/spark-operator 2.5.0 "$(values_file spark-operator)" spark-operator
 else
   info "Installing Spark Operator CRDs..."
   kubectl apply -f "$SCRIPT_DIR/spark-operator/crds.yaml"
@@ -463,7 +504,7 @@ wait_deploy spark-operator-controller spark-operator 120s
 # ── 8. Airflow ───────────────────────────────────────────────────
 info "==> [8/10] Airflow"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install airflow apache-airflow/airflow 1.18.0 "$SCRIPT_DIR/airflow/values-full.yaml" bnctl-airflow-development-ns
+  helm_install airflow apache-airflow/airflow 1.18.0 "$(values_file airflow)" bnctl-airflow-development-ns
 else
   kubectl apply -f "$SCRIPT_DIR/airflow/manifests/" -n bnctl-airflow-development-ns
 fi
@@ -507,7 +548,7 @@ kubectl rollout restart deployment/airflow-scheduler deployment/airflow-dag-proc
 # ── 9. Jenkins ───────────────────────────────────────────────────
 info "==> [9/10] Jenkins"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install jenkins jenkins/jenkins 5.8.93 "$SCRIPT_DIR/jenkins/values-full.yaml" bnctl-jenkins-development-ns
+  helm_install jenkins jenkins/jenkins 5.8.93 "$(values_file jenkins)" bnctl-jenkins-development-ns
 else
   kubectl apply -f "$SCRIPT_DIR/jenkins/manifests/" -n bnctl-jenkins-development-ns
 fi
@@ -515,23 +556,27 @@ wait_sts jenkins bnctl-jenkins-development-ns 300s
 
 # ── 10. ELK ──────────────────────────────────────────────────────
 info "==> [10/10] ELK"
-kubectl get secret minio-credentials -n bnctl-elk-development-ns &>/dev/null || \
-  die "Secret 'minio-credentials' missing in bnctl-elk-development-ns — tạo lại bằng cách chạy collect_secrets hoặc xem README Bước 3.8"
-
-if [[ "$MODE" == "helm" ]]; then
-  helm_install elasticsearch elastic/elasticsearch 7.17.3 "$SCRIPT_DIR/elk/elasticsearch-values-full.yaml" bnctl-elk-development-ns
-  info "Waiting for Elasticsearch ready..."
-  kubectl wait pod -l app=elasticsearch-master \
-    -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
-    warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
-  helm_install kibana   elastic/kibana   7.17.3 "$SCRIPT_DIR/elk/kibana-values-full.yaml"   bnctl-elk-development-ns
-  helm_install logstash elastic/logstash 7.17.3 "$SCRIPT_DIR/elk/logstash-values-full.yaml" bnctl-elk-development-ns
+if [[ "$DEV_MODE" == "true" ]]; then
+  info "Dev mode — bỏ qua ELK (optional, tiết kiệm ~4GB RAM)."
 else
-  kubectl apply -f "$SCRIPT_DIR/elk/manifests/" -n bnctl-elk-development-ns
-  info "Waiting for Elasticsearch ready..."
-  kubectl wait pod -l app=elasticsearch-master \
-    -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
-    warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
+  kubectl get secret minio-credentials -n bnctl-elk-development-ns &>/dev/null || \
+    die "Secret 'minio-credentials' missing in bnctl-elk-development-ns — tạo lại bằng cách chạy collect_secrets hoặc xem README Bước 3.8"
+
+  if [[ "$MODE" == "helm" ]]; then
+    helm_install elasticsearch elastic/elasticsearch 7.17.3 "$SCRIPT_DIR/elk/elasticsearch-values-full.yaml" bnctl-elk-development-ns
+    info "Waiting for Elasticsearch ready..."
+    kubectl wait pod -l app=elasticsearch-master \
+      -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
+      warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
+    helm_install kibana   elastic/kibana   7.17.3 "$SCRIPT_DIR/elk/kibana-values-full.yaml"   bnctl-elk-development-ns
+    helm_install logstash elastic/logstash 7.17.3 "$SCRIPT_DIR/elk/logstash-values-full.yaml" bnctl-elk-development-ns
+  else
+    kubectl apply -f "$SCRIPT_DIR/elk/manifests/" -n bnctl-elk-development-ns
+    info "Waiting for Elasticsearch ready..."
+    kubectl wait pod -l app=elasticsearch-master \
+      -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
+      warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
+  fi
 fi
 
 # ── Done ─────────────────────────────────────────────────────────

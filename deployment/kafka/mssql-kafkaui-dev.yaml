@@ -1,0 +1,65 @@
+# Dev: MSSQL chạy trên Windows host (host.docker.internal:1434)
+# Không deploy MSSQL vào k8s — chỉ kafka-ui
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: kafka-ui
+  name: kafka-ui
+  namespace: bnctl-kafka-development-ns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-ui
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: kafka-ui
+    spec:
+      containers:
+      - env:
+        - name: KAFKA_CLUSTERS_0_NAME
+          value: cdc
+        - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+          value: cdc-kafka-bootstrap:9092
+        - name: KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME
+          value: debezium-connect
+        - name: KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS
+          value: http://debezium-connect-connect-api:8083
+        - name: DYNAMIC_CONFIG_ENABLED
+          value: "true"
+        image: ghcr.io/kafbat/kafka-ui:latest
+        imagePullPolicy: Always
+        name: kafka-ui
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /actuator/health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        resources:
+          limits:
+            cpu: 300m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui
+  namespace: bnctl-kafka-development-ns
+spec:
+  ports:
+  - port: 8080
+    targetPort: 8080
+  selector:
+    app: kafka-ui
+  type: NodePort

@@ -1,0 +1,27 @@
+# chart: jenkins 5.8.93  |  dev sizing
+---
+controller:
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+  serviceType: NodePort
+  nodePort: 31006
+
+  JCasC:
+    configScripts:
+      security: |
+        jenkins:
+          authorizationStrategy: "loggedInUsersCanDoAnything"
+          securityRealm: "local"
+
+  installPlugins: false
+
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClassName: hostpath
