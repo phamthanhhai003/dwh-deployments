@@ -44,11 +44,16 @@ MSSQL (CDC source)
 
 | | Prod (RKE2) | Dev (Docker Desktop) |
 |---|---|---|
+| Mục đích | Production multi-node cluster | Máy cá nhân, test local — **single-node Docker Desktop K8s** |
 | StorageClass | `longhorn` | `hostpath` |
 | Values file | `values-full.yaml` | `values-dev.yaml` |
 | ELK | ✅ | ❌ bỏ qua |
-| RAM yêu cầu | ~32GB | ~12GB |
+| MSSQL | deploy trong k8s | Windows host (`host.docker.internal:1434`) |
+| RAM yêu cầu | ~32GB | ~12GB (cấp 14GB cho Docker Desktop) |
 | Deploy command | `bash deploy.sh helm` | `bash deploy-dev.sh` |
+| Port-forward | Ingress / LoadBalancer | `bash portforward-dev.sh` |
+| Bật cluster | — | Bật Docker Desktop, đợi K8s ready (~1–2 phút) |
+| Tắt cluster | — | Tắt Docker Desktop — pods tự dừng, data giữ nguyên |
 
 ### Dev — Docker Desktop sizing
 
@@ -76,6 +81,30 @@ kubectl config get-contexts        # phải có docker-desktop
 kubectl config use-context docker-desktop
 kubectl cluster-info               # Kubernetes control plane running at 127.0.0.1:6443
 ```
+
+### Dev — Lifecycle
+
+```bash
+# Deploy lần đầu
+bash deployment/deploy-dev.sh
+
+# Sau khi deploy — mở UI (giữ terminal)
+bash deployment/portforward-dev.sh
+
+# Tắt máy / tắt Docker Desktop → cluster tự dừng, data giữ nguyên
+# Bật lại Docker Desktop → đợi K8s ready (~1-2 phút) → chạy lại port-forward
+bash deployment/portforward-dev.sh
+
+# Redeploy (cluster còn nguyên, không mất data)
+bash deployment/deploy-dev.sh --skip-secrets --skip-init-db
+
+# Xóa sạch — Docker Desktop → Settings → Kubernetes → Reset Kubernetes Cluster
+# Sau reset: deploy lại từ đầu (không cần --skip-*)
+bash deployment/deploy-dev.sh
+```
+
+> ⚠️ Dev dùng **single-node** Docker Desktop K8s — không có HA, không có node affinity.
+> Data PVC lưu trong Docker VM, **mất khi Reset Kubernetes Cluster**.
 
 ---
 
@@ -302,12 +331,17 @@ bash deployment/deploy.sh manifest --skip-secrets   # sẽ cảnh báo + hỏi x
 - Deploy 10 services đúng thứ tự với `kubectl wait`
 - Patch Airflow image + apply DAG ConfigMap sau deploy
 
-**`deploy-dev.sh`** (dev — Docker Desktop):
+**`deploy-dev.sh`** (dev — Docker Desktop single-node):
 - Non-interactive — credentials hardcode (`phamthanhhai003` / MSSQL `Admin@123456`)
 - Tự fix PG role passwords sau init DB (tránh auth mismatch)
 - Bỏ ELK, bỏ image patch, bỏ DAG ConfigMap
 - Context cố định: `docker-desktop`
 - Flags: `--skip-secrets`, `--skip-init-db`
+
+**`portforward-dev.sh`** (dev — truy cập UI từ Windows browser):
+- Forward tất cả service UI lên `localhost` với `--address 0.0.0.0`
+- Xem `service-dev.txt` để biết toàn bộ URL + credentials
+- Dừng: `bash portforward-dev.sh --stop` hoặc Ctrl+C
 
 > ⚠️ **Helm mode là path deploy được hỗ trợ.** Chart tự xử lý CRD, RBAC,
 > ServiceAccount, và init Jobs (Airflow db-migrate / create-user).
