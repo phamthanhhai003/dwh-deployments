@@ -4,7 +4,7 @@ metadata:
   labels:
     app: kafka-ui
   name: kafka-ui
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -72,7 +72,7 @@ metadata:
   labels:
     app: mssql
   name: mssql
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -151,7 +151,7 @@ metadata:
     heritage: Helm
     release: strimzi-operator
   name: strimzi-cluster-operator
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1

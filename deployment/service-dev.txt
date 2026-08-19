@@ -33,18 +33,18 @@
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  IN-CLUSTER ENDPOINTS (dùng trong k8s, không accessible từ Windows trực tiếp)│
 ├──────────────────────────────────────────────────────────────────────────────┤
-│  MinIO S3        │  http://minio.bnctl-minio-development-ns:9000            │
-│  Hive Metastore  │  thrift://hive-metastore.bnctl-hive-development-ns:9083  │
-│  PostgreSQL      │  cluster-postgresql.bnctl-postgres-development-ns:5432   │
-│  Redis           │  redis-ha-master.bnctl-redis-development-ns:6379         │
-│  Kafka           │  cdc-kafka-bootstrap.bnctl-kafka-development-ns:9092     │
-│  Dremio JDBC     │  dremio.bnctl-dremio-development-ns:31010                │
+│  MinIO S3        │  http://minio.minio-development-ns:9000            │
+│  Hive Metastore  │  thrift://hive-metastore.hive-development-ns:9083  │
+│  PostgreSQL      │  cluster-postgresql.postgres-development-ns:5432   │
+│  Redis           │  redis-ha-master.redis-development-ns:6379         │
+│  Kafka           │  cdc-kafka-bootstrap.kafka-development-ns:9092     │
+│  Dremio JDBC     │  dremio.dremio-development-ns:31010                │
 └──────────────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  JENKINS ADMIN PASSWORD                                                     │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│  kubectl --context=docker-desktop exec -n bnctl-jenkins-development-ns \   │
+│  kubectl --context=docker-desktop exec -n jenkins-development-ns \   │
 │    -it svc/jenkins -c jenkins \                                             │
 │    -- /bin/cat /run/secrets/additional/chart-admin-password && echo         │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -56,11 +56,11 @@
 │  Dừng:             bash portforward-dev.sh --stop  hoặc Ctrl+C             │
 │                                                                             │
 │  Từng service:                                                              │
-│  kubectl --context=docker-desktop port-forward svc/jenkins       31006:8080 -n bnctl-jenkins-development-ns   --address 0.0.0.0 │
-│  kubectl --context=docker-desktop port-forward svc/airflow-api-server 31080:8080 -n bnctl-airflow-development-ns --address 0.0.0.0 │
-│  kubectl --context=docker-desktop port-forward svc/kafka-ui      31005:8080 -n bnctl-kafka-development-ns    --address 0.0.0.0 │
-│  kubectl --context=docker-desktop port-forward svc/dremio        31047:9047 -n bnctl-dremio-development-ns   --address 0.0.0.0 │
-│  kubectl --context=docker-desktop port-forward svc/minio-console 31001:9001 -n bnctl-minio-development-ns    --address 0.0.0.0 │
+│  kubectl --context=docker-desktop port-forward svc/jenkins       31006:8080 -n jenkins-development-ns   --address 0.0.0.0 │
+│  kubectl --context=docker-desktop port-forward svc/airflow-api-server 31080:8080 -n airflow-development-ns --address 0.0.0.0 │
+│  kubectl --context=docker-desktop port-forward svc/kafka-ui      31005:8080 -n kafka-development-ns    --address 0.0.0.0 │
+│  kubectl --context=docker-desktop port-forward svc/dremio        31047:9047 -n dremio-development-ns   --address 0.0.0.0 │
+│  kubectl --context=docker-desktop port-forward svc/minio-console 31001:9001 -n minio-development-ns    --address 0.0.0.0 │
 └──────────────────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────────────────┐

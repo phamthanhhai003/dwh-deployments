@@ -116,19 +116,19 @@ collect_secrets() {
   ask_pass "rootPassword" MINIO_PASS
   echo ""
   echo -e "  ${CYAN}→ Auto-propagate:${NC}"
-  echo "     airflow-minio-conn    (bnctl-airflow-development-ns)"
-  echo "     minio-credentials     (bnctl-spark2-development-ns) — keys: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY"
-  echo "     minio-credentials     (bnctl-elk-development-ns)    — keys: access_key / secret_key"
+  echo "     airflow-minio-conn    (airflow-development-ns)"
+  echo "     minio-credentials     (spark2-development-ns) — keys: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY"
+  echo "     minio-credentials     (elk-development-ns)    — keys: access_key / secret_key"
 
   # ─── [2/7] PostgreSQL ──────────────────────────────────────────
-  step "[2/7] PostgreSQL  (bnctl-postgres-development-ns)"
+  step "[2/7] PostgreSQL  (postgres-development-ns)"
   ask_pass "postgres-password  (root / superuser)" PG_PASS
 
   ask_pass "Airflow DB password  (role 'airflow')  [Enter = same as postgres-password]" AIRFLOW_DB_PASS
   [[ -z "$AIRFLOW_DB_PASS" ]] && { AIRFLOW_DB_PASS="$PG_PASS"; info "  → Airflow DB password = postgres-password"; }
 
-  _pg_default="cluster-postgresql-primary.bnctl-postgres-development-ns"
-  [[ "$DEV_MODE" == "true" ]] && _pg_default="cluster-postgresql.bnctl-postgres-development-ns"
+  _pg_default="cluster-postgresql-primary.postgres-development-ns"
+  [[ "$DEV_MODE" == "true" ]] && _pg_default="cluster-postgresql.postgres-development-ns"
   ask      "PostgreSQL host  [${_pg_default}]" _v
   AIRFLOW_DB_HOST="${_v:-${_pg_default}}"
 
@@ -137,15 +137,15 @@ collect_secrets() {
   HIVE_DB_HOST="$AIRFLOW_DB_HOST"
   echo ""
   echo -e "  ${CYAN}→ Auto-propagate:${NC}"
-  echo "     airflow-metadata      (bnctl-airflow-development-ns) — postgresql+psycopg2://airflow:<pass>@<host>/airflow"
-  echo "     hive-metastore-secret (bnctl-hive-development-ns)   — jdbc:postgresql://<host>/hive_metastore"
+  echo "     airflow-metadata      (airflow-development-ns) — postgresql+psycopg2://airflow:<pass>@<host>/airflow"
+  echo "     hive-metastore-secret (hive-development-ns)   — jdbc:postgresql://<host>/hive_metastore"
 
   # ─── [3/7] Redis ───────────────────────────────────────────────
-  step "[3/7] Redis  (bnctl-redis-development-ns)"
+  step "[3/7] Redis  (redis-development-ns)"
   ask_pass "redis-password" REDIS_PASS
 
   # ─── [4/7] Airflow extras ──────────────────────────────────────
-  step "[4/7] Airflow — keys & files  (bnctl-airflow-development-ns)"
+  step "[4/7] Airflow — keys & files  (airflow-development-ns)"
   ask_pass "fernet-key  [Enter = auto-generate]" FERNET_KEY
   if [[ -z "$FERNET_KEY" ]]; then
     FERNET_KEY=$(python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())" 2>/dev/null \
@@ -163,18 +163,18 @@ collect_secrets() {
   ask      "Path tới Docker Hub config.json  (pull images)" DOCKERHUB_CONFIG_PATH
 
   # ─── [5/7] Kafka / MSSQL ───────────────────────────────────────
-  step "[5/7] Kafka / MSSQL  (bnctl-kafka-development-ns)"
+  step "[5/7] Kafka / MSSQL  (kafka-development-ns)"
   echo "  SQL Server yêu cầu: ≥8 ký tự, chữ hoa + chữ thường + số + ký tự đặc biệt"
   ask_pass "MSSQL SA password" MSSQL_SA_PASS
   ask_pass "Debezium connector password  [Enter = same as SA password]" MSSQL_DEBEZIUM_PASS
   [[ -z "$MSSQL_DEBEZIUM_PASS" ]] && { MSSQL_DEBEZIUM_PASS="$MSSQL_SA_PASS"; info "  → Debezium password = SA password"; }
 
   # ─── [6/7] Dremio ──────────────────────────────────────────────
-  step "[6/7] Dremio  (bnctl-dremio-development-ns)"
+  step "[6/7] Dremio  (dremio-development-ns)"
   ask_pass "dremio-admin-password" DREMIO_PASS
 
   # ─── [7/7] Jenkins ─────────────────────────────────────────────
-  step "[7/7] Jenkins  (bnctl-jenkins-development-ns)"
+  step "[7/7] Jenkins  (jenkins-development-ns)"
   ask_pass "GitLab Personal Access Token  (SCM checkout + webhook)" GITLAB_TOKEN
   ask      "Path tới Airflow deploy key  (Jenkins dùng để push deploy key)" JENKINS_SSH_KEY_PATH
 
@@ -183,75 +183,75 @@ collect_secrets() {
   info "Applying secrets lên cluster..."
 
   [[ -n "$MINIO_PASS" ]] && \
-    apply_secret bnctl-minio-development-ns minio \
+    apply_secret minio-development-ns minio \
       --from-literal=rootUser="$MINIO_USER" \
       --from-literal=rootPassword="$MINIO_PASS"
 
   [[ -n "$PG_PASS" ]] && \
-    apply_secret bnctl-postgres-development-ns cluster-postgresql \
+    apply_secret postgres-development-ns cluster-postgresql \
       --from-literal=postgres-password="$PG_PASS" \
       --from-literal=password="$PG_PASS"
 
   [[ -n "$REDIS_PASS" ]] && \
-    apply_secret bnctl-redis-development-ns redis-ha \
+    apply_secret redis-development-ns redis-ha \
       --from-literal=redis-password="$REDIS_PASS"
 
   [[ -n "$FERNET_KEY" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-fernet-key \
+    apply_secret airflow-development-ns airflow-fernet-key \
       --from-literal=fernet-key="$FERNET_KEY"
 
   [[ -n "$AIRFLOW_DB_PASS" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-metadata \
+    apply_secret airflow-development-ns airflow-metadata \
       --from-literal=connection="postgresql+psycopg2://airflow:${AIRFLOW_DB_PASS}@${AIRFLOW_DB_HOST}:5432/airflow"
 
   # MinIO → Airflow connection (auto-propagate từ MinIO creds)
   [[ -n "$MINIO_PASS" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-minio-conn \
-      --from-literal=connection="aws://${MINIO_USER}:${MINIO_PASS}@?endpoint_url=http://minio-svc.bnctl-minio-development-ns:9000"
+    apply_secret airflow-development-ns airflow-minio-conn \
+      --from-literal=connection="aws://${MINIO_USER}:${MINIO_PASS}@?endpoint_url=http://minio-svc.minio-development-ns:9000"
 
   [[ -n "$API_SECRET" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-api-secret-key \
+    apply_secret airflow-development-ns airflow-api-secret-key \
       --from-literal=api-secret-key="$API_SECRET"
 
   [[ -n "$JWT_SECRET" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-jwt-secret \
+    apply_secret airflow-development-ns airflow-jwt-secret \
       --from-literal=jwt-secret="$JWT_SECRET"
 
   [[ -n "$AIRFLOW_SSH_KEY_PATH" && -f "$AIRFLOW_SSH_KEY_PATH" ]] && \
-    apply_secret bnctl-airflow-development-ns airflow-ssh-secret \
+    apply_secret airflow-development-ns airflow-ssh-secret \
       --from-file=gitSshKey="$AIRFLOW_SSH_KEY_PATH"
 
   [[ -n "$DOCKERHUB_CONFIG_PATH" && -f "$DOCKERHUB_CONFIG_PATH" ]] && \
-    apply_secret bnctl-airflow-development-ns dockerhub-credentials \
+    apply_secret airflow-development-ns dockerhub-credentials \
       --from-file=config.json="$DOCKERHUB_CONFIG_PATH"
 
   # MinIO → Spark (auto-propagate)
   [[ -n "$MINIO_PASS" ]] && \
-    apply_secret bnctl-spark2-development-ns minio-credentials \
+    apply_secret spark2-development-ns minio-credentials \
       --from-literal=AWS_ACCESS_KEY_ID="$MINIO_USER" \
       --from-literal=AWS_SECRET_ACCESS_KEY="$MINIO_PASS"
 
   [[ -n "$MSSQL_SA_PASS" ]] && \
-    apply_secret bnctl-kafka-development-ns mssql-sa-credentials \
+    apply_secret kafka-development-ns mssql-sa-credentials \
       --from-literal=SA_PASSWORD="$MSSQL_SA_PASS"
 
   [[ -n "$MSSQL_DEBEZIUM_PASS" ]] && \
-    apply_secret bnctl-kafka-development-ns mssql-credentials \
+    apply_secret kafka-development-ns mssql-credentials \
       --from-literal=MSSQL_PASSWORD="$MSSQL_DEBEZIUM_PASS"
 
   [[ -n "$HIVE_DB_PASS" ]] && \
-    apply_secret bnctl-hive-development-ns hive-metastore-secret \
+    apply_secret hive-development-ns hive-metastore-secret \
       --from-literal=metastore-db-url="jdbc:postgresql://${HIVE_DB_HOST}:5432/hive_metastore" \
       --from-literal=metastore-db-user="hive_user" \
       --from-literal=metastore-db-password="$HIVE_DB_PASS"
 
   [[ -n "$DREMIO_PASS" ]] && \
-    apply_secret bnctl-dremio-development-ns cluster-dremio \
+    apply_secret dremio-development-ns cluster-dremio \
       --from-literal=dremio-admin-password="$DREMIO_PASS"
 
   # MinIO → ELK Logstash (auto-propagate, key names khác Spark)
   [[ -n "$MINIO_PASS" ]] && \
-    apply_secret bnctl-elk-development-ns minio-credentials \
+    apply_secret elk-development-ns minio-credentials \
       --from-literal=access_key="$MINIO_USER" \
       --from-literal=secret_key="$MINIO_PASS"
 
@@ -264,7 +264,7 @@ collect_secrets() {
     )
     [[ -n "$JENKINS_SSH_KEY_PATH" && -f "$JENKINS_SSH_KEY_PATH" ]] && \
       jenkins_args+=(--from-literal=AIRFLOW_SSH_KEY="$(cat "$JENKINS_SSH_KEY_PATH")")
-    apply_secret bnctl-jenkins-development-ns jenkins-casc-secrets "${jenkins_args[@]}"
+    apply_secret jenkins-development-ns jenkins-casc-secrets "${jenkins_args[@]}"
   fi
 
   echo ""
@@ -274,16 +274,16 @@ collect_secrets() {
 # ── Namespaces ───────────────────────────────────────────────────
 info "Creating namespaces..."
 for ns in \
-  bnctl-airflow-development-ns \
-  bnctl-minio-development-ns \
-  bnctl-dremio-development-ns \
-  bnctl-kafka-development-ns \
-  bnctl-hive-development-ns \
-  bnctl-spark2-development-ns \
-  bnctl-jenkins-development-ns \
-  bnctl-postgres-development-ns \
-  bnctl-redis-development-ns \
-  bnctl-elk-development-ns \
+  airflow-development-ns \
+  minio-development-ns \
+  dremio-development-ns \
+  kafka-development-ns \
+  hive-development-ns \
+  spark2-development-ns \
+  jenkins-development-ns \
+  postgres-development-ns \
+  redis-development-ns \
+  elk-development-ns \
   spark-operator; do
   kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 done
@@ -338,7 +338,7 @@ print(json.dumps(cm))
 PYEOF
 
   kubectl get configmap metastore-cfg \
-    -n bnctl-hive-development-ns -o json 2>/dev/null \
+    -n hive-development-ns -o json 2>/dev/null \
   | python3 "$_tmppy" "$MINIO_USER" "$MINIO_PASS" \
   | kubectl apply -f - >/dev/null \
   && info "  ✓ metastore-cfg patched" \
@@ -347,7 +347,7 @@ PYEOF
   rm -f "$_tmppy"
 
   kubectl rollout restart deployment/hive-metastore \
-    -n bnctl-hive-development-ns >/dev/null 2>&1 \
+    -n hive-development-ns >/dev/null 2>&1 \
   && info "  ✓ hive-metastore restarted" || true
 }
 
@@ -379,27 +379,27 @@ helm_install() {
 # ── 1. MinIO ─────────────────────────────────────────────────────
 info "==> [1/10] MinIO"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install minio minio/minio 5.1.0 "$(values_file minio)" bnctl-minio-development-ns
+  helm_install minio minio/minio 5.1.0 "$(values_file minio)" minio-development-ns
 else
-  kubectl apply -f "$SCRIPT_DIR/minio/manifests/" -n bnctl-minio-development-ns
+  kubectl apply -f "$SCRIPT_DIR/minio/manifests/" -n minio-development-ns
 fi
 # standalone mode = Deployment, distributed = StatefulSet
 if [[ "$DEV_MODE" == "true" ]]; then
-  wait_deploy minio bnctl-minio-development-ns 300s
+  wait_deploy minio minio-development-ns 300s
 else
-  wait_sts minio bnctl-minio-development-ns 300s
+  wait_sts minio minio-development-ns 300s
 fi
 
 # ── 2. PostgreSQL ────────────────────────────────────────────────
 info "==> [2/10] PostgreSQL"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install cluster bitnami/postgresql 18.0.11 "$(values_file postgres)" bnctl-postgres-development-ns
+  helm_install cluster bitnami/postgresql 18.0.11 "$(values_file postgres)" postgres-development-ns
 else
-  kubectl apply -f "$SCRIPT_DIR/postgres/manifests/" -n bnctl-postgres-development-ns
+  kubectl apply -f "$SCRIPT_DIR/postgres/manifests/" -n postgres-development-ns
 fi
 _pg_sts="cluster-postgresql-primary"
 [[ "$DEV_MODE" == "true" ]] && _pg_sts="cluster-postgresql"
-wait_sts "$_pg_sts" bnctl-postgres-development-ns 300s
+wait_sts "$_pg_sts" postgres-development-ns 300s
 
 # DWH-critical DB/roles — inject passwords từ collect_secrets() nếu có
 info "Creating DWH databases (airflow, hive_metastore, etl_control, cob_control)..."
@@ -409,28 +409,28 @@ sed -e "s|airflow_secure_password|${_airflow_pass}|g" \
     -e "s|hive_password|${_hive_pass}|g" \
     "$SCRIPT_DIR/postgres/init-dwh-databases.sql" | \
   _pg_pod="${_pg_sts}-0"
-  kubectl exec -i -n bnctl-postgres-development-ns "$_pg_pod" -c postgresql -- \
+  kubectl exec -i -n postgres-development-ns "$_pg_pod" -c postgresql -- \
     sh -c 'PGPASSWORD=$(cat $POSTGRES_PASSWORD_FILE) psql -U postgres -v ON_ERROR_STOP=1' || \
   die "Failed to create DWH databases — Hive/Airflow sẽ không khởi động được"
 
 # ── 3. Redis ─────────────────────────────────────────────────────
 info "==> [3/10] Redis"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install redis-ha bitnami/redis 23.1.3 "$(values_file redis)" bnctl-redis-development-ns
+  helm_install redis-ha bitnami/redis 23.1.3 "$(values_file redis)" redis-development-ns
 else
-  kubectl apply -f "$SCRIPT_DIR/redis/manifests/" -n bnctl-redis-development-ns
+  kubectl apply -f "$SCRIPT_DIR/redis/manifests/" -n redis-development-ns
 fi
 # standalone mode = StatefulSet redis-ha-master, ha mode = redis-ha-node
 if [[ "$DEV_MODE" == "true" ]]; then
-  wait_sts redis-ha-master bnctl-redis-development-ns 180s
+  wait_sts redis-ha-master redis-development-ns 180s
 else
-  wait_sts redis-ha-node bnctl-redis-development-ns 180s
+  wait_sts redis-ha-node redis-development-ns 180s
 fi
 
 # ── 4. Hive Metastore ────────────────────────────────────────────
 info "==> [4/10] Hive Metastore"
 kubectl apply -f "$(hive_manifests)"
-wait_deploy hive-metastore bnctl-hive-development-ns 180s
+wait_deploy hive-metastore hive-development-ns 180s
 patch_hive_minio_config
 
 # ── 5. Dremio ────────────────────────────────────────────────────
@@ -438,36 +438,36 @@ info "==> [5/10] Dremio"
 if [[ "$DEV_MODE" == "true" ]]; then
   # bitnami/dremio image no longer free — dùng official dremio/dremio-oss manifest
   kubectl apply -f "$SCRIPT_DIR/dremio/manifests-dev/"
-  wait_deploy dremio bnctl-dremio-development-ns 300s
+  wait_deploy dremio dremio-development-ns 300s
 elif [[ "$MODE" == "helm" ]]; then
-  helm_install cluster bitnami/dremio 3.0.13 "$(values_file dremio)" bnctl-dremio-development-ns
-  wait_sts cluster-dremio-master-coordinator bnctl-dremio-development-ns 300s
+  helm_install cluster bitnami/dremio 3.0.13 "$(values_file dremio)" dremio-development-ns
+  wait_sts cluster-dremio-master-coordinator dremio-development-ns 300s
 else
-  kubectl apply -f "$SCRIPT_DIR/dremio/manifests/" -n bnctl-dremio-development-ns
-  wait_sts cluster-dremio-master-coordinator bnctl-dremio-development-ns 300s
+  kubectl apply -f "$SCRIPT_DIR/dremio/manifests/" -n dremio-development-ns
+  wait_sts cluster-dremio-master-coordinator dremio-development-ns 300s
 fi
 
 # ── 6. Kafka (Strimzi) ───────────────────────────────────────────
 info "==> [6/10] Kafka (Strimzi operator)"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install strimzi-operator strimzi/strimzi-kafka-operator 0.45.0 "$(values_file kafka)" bnctl-kafka-development-ns
+  helm_install strimzi-operator strimzi/strimzi-kafka-operator 0.45.0 "$(values_file kafka)" kafka-development-ns
   info "Waiting for Strimzi operator..."
   kubectl wait deployment/strimzi-cluster-operator \
-    -n bnctl-kafka-development-ns --for=condition=available --timeout=120s
+    -n kafka-development-ns --for=condition=available --timeout=120s
   info "Applying Kafka CR (KRaft)..."
   [[ "$DEV_MODE" == "true" ]] && kubectl apply -f "$SCRIPT_DIR/kafka/kafka-nodepool-dev.yaml"
   kubectl apply -f "$SCRIPT_DIR/kafka/kafka-cr.yaml"
   info "Deploying MSSQL + Kafka UI..."
   _mssql_file="$SCRIPT_DIR/kafka/mssql-kafkaui.yaml"
   [[ "$DEV_MODE" == "true" ]] && _mssql_file="$SCRIPT_DIR/kafka/mssql-kafkaui-dev.yaml"
-  kubectl apply -f "$_mssql_file" -n bnctl-kafka-development-ns
+  kubectl apply -f "$_mssql_file" -n kafka-development-ns
 else
   info "Installing Strimzi CRDs..."
   kubectl apply -f "$SCRIPT_DIR/kafka/crds.yaml"
-  kubectl apply -f "$SCRIPT_DIR/kafka/manifests/" -n bnctl-kafka-development-ns
+  kubectl apply -f "$SCRIPT_DIR/kafka/manifests/" -n kafka-development-ns
   info "Waiting for Strimzi operator..."
   kubectl wait deployment/strimzi-cluster-operator \
-    -n bnctl-kafka-development-ns --for=condition=available --timeout=120s
+    -n kafka-development-ns --for=condition=available --timeout=120s
   info "Applying Kafka CR (KRaft)..."
   [[ "$DEV_MODE" == "true" ]] && kubectl apply -f "$SCRIPT_DIR/kafka/kafka-nodepool-dev.yaml"
   kubectl apply -f "$SCRIPT_DIR/kafka/kafka-cr.yaml"
@@ -475,14 +475,14 @@ fi
 
 info "Waiting for MSSQL ready..."
 if [[ "$DEV_MODE" == "false" ]]; then
-  wait_deploy mssql bnctl-kafka-development-ns 180s
+  wait_deploy mssql kafka-development-ns 180s
 else
   info "Dev mode — MSSQL chạy trên Windows host, bỏ qua wait_deploy mssql."
 fi
 
 info "Waiting for Kafka brokers ready..."
 kubectl wait pod -l strimzi.io/name=cdc-kafka \
-  -n bnctl-kafka-development-ns --for=condition=ready --timeout=300s || \
+  -n kafka-development-ns --for=condition=ready --timeout=300s || \
   warn "Kafka brokers not ready in 5m — Debezium may fail to connect"
 
 info "Applying Debezium Connect + MSSQL Connector CR..."
@@ -504,26 +504,26 @@ wait_deploy spark-operator-controller spark-operator 120s
 # ── 8. Airflow ───────────────────────────────────────────────────
 info "==> [8/10] Airflow"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install airflow apache-airflow/airflow 1.18.0 "$(values_file airflow)" bnctl-airflow-development-ns
+  helm_install airflow apache-airflow/airflow 1.18.0 "$(values_file airflow)" airflow-development-ns
 else
-  kubectl apply -f "$SCRIPT_DIR/airflow/manifests/" -n bnctl-airflow-development-ns
+  kubectl apply -f "$SCRIPT_DIR/airflow/manifests/" -n airflow-development-ns
 fi
-wait_deploy airflow-scheduler bnctl-airflow-development-ns 600s
+wait_deploy airflow-scheduler airflow-development-ns 600s
 
 info "Patching Airflow image (CI/CD override)..."
 AIRFLOW_IMAGE="haiptjits/dwh-test:airflow-build-185"
 kubectl set image deployment/airflow-scheduler \
   scheduler="$AIRFLOW_IMAGE" scheduler-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 kubectl set image deployment/airflow-dag-processor \
   dag-processor="$AIRFLOW_IMAGE" dag-processor-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 kubectl set image deployment/airflow-api-server \
   api-server="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 kubectl set image statefulset/airflow-triggerer \
   triggerer="$AIRFLOW_IMAGE" triggerer-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 info "Applying DAG ConfigMap patches..."
 DAG_DIR="$SCRIPT_DIR/../dags"
@@ -532,49 +532,49 @@ kubectl create configmap pull-bulk-dag-patch \
   --from-file=pull_bulk_dag.py="$DAG_DIR/pull_bulk_dag.py" \
   --from-file=t24_bcp_extract.yaml="$SPARK_DIR/extract/t24_bcp_extract.yaml" \
   --from-file=t24_bulk_parse.yaml="$SPARK_DIR/parser/t24_bulk_parse.yaml" \
-  -n bnctl-airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
+  -n airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl create configmap pull-bulk-fresh-dag-patch \
   --from-file=pull_bulk_fresh_dag.py="$DAG_DIR/pull_bulk_fresh_dag.py" \
-  -n bnctl-airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
+  -n airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl create configmap pull-bulk-fresh-parse-yaml \
   --from-file=t24_bulk_fresh_parse.yaml="$SPARK_DIR/parser/t24_bulk_fresh_parse.yaml" \
-  -n bnctl-airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
+  -n airflow-development-ns --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl rollout restart deployment/airflow-scheduler deployment/airflow-dag-processor \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 # ── 9. Jenkins ───────────────────────────────────────────────────
 info "==> [9/10] Jenkins"
 if [[ "$MODE" == "helm" ]]; then
-  helm_install jenkins jenkins/jenkins 5.8.93 "$(values_file jenkins)" bnctl-jenkins-development-ns
+  helm_install jenkins jenkins/jenkins 5.8.93 "$(values_file jenkins)" jenkins-development-ns
 else
-  kubectl apply -f "$SCRIPT_DIR/jenkins/manifests/" -n bnctl-jenkins-development-ns
+  kubectl apply -f "$SCRIPT_DIR/jenkins/manifests/" -n jenkins-development-ns
 fi
-wait_sts jenkins bnctl-jenkins-development-ns 300s
+wait_sts jenkins jenkins-development-ns 300s
 
 # ── 10. ELK ──────────────────────────────────────────────────────
 info "==> [10/10] ELK"
 if [[ "$DEV_MODE" == "true" ]]; then
   info "Dev mode — bỏ qua ELK (optional, tiết kiệm ~4GB RAM)."
 else
-  kubectl get secret minio-credentials -n bnctl-elk-development-ns &>/dev/null || \
-    die "Secret 'minio-credentials' missing in bnctl-elk-development-ns — tạo lại bằng cách chạy collect_secrets hoặc xem README Bước 3.8"
+  kubectl get secret minio-credentials -n elk-development-ns &>/dev/null || \
+    die "Secret 'minio-credentials' missing in elk-development-ns — tạo lại bằng cách chạy collect_secrets hoặc xem README Bước 3.8"
 
   if [[ "$MODE" == "helm" ]]; then
-    helm_install elasticsearch elastic/elasticsearch 7.17.3 "$SCRIPT_DIR/elk/elasticsearch-values-full.yaml" bnctl-elk-development-ns
+    helm_install elasticsearch elastic/elasticsearch 7.17.3 "$SCRIPT_DIR/elk/elasticsearch-values-full.yaml" elk-development-ns
     info "Waiting for Elasticsearch ready..."
     kubectl wait pod -l app=elasticsearch-master \
-      -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
+      -n elk-development-ns --for=condition=ready --timeout=300s || \
       warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
-    helm_install kibana   elastic/kibana   7.17.3 "$SCRIPT_DIR/elk/kibana-values-full.yaml"   bnctl-elk-development-ns
-    helm_install logstash elastic/logstash 7.17.3 "$SCRIPT_DIR/elk/logstash-values-full.yaml" bnctl-elk-development-ns
+    helm_install kibana   elastic/kibana   7.17.3 "$SCRIPT_DIR/elk/kibana-values-full.yaml"   elk-development-ns
+    helm_install logstash elastic/logstash 7.17.3 "$SCRIPT_DIR/elk/logstash-values-full.yaml" elk-development-ns
   else
-    kubectl apply -f "$SCRIPT_DIR/elk/manifests/" -n bnctl-elk-development-ns
+    kubectl apply -f "$SCRIPT_DIR/elk/manifests/" -n elk-development-ns
     info "Waiting for Elasticsearch ready..."
     kubectl wait pod -l app=elasticsearch-master \
-      -n bnctl-elk-development-ns --for=condition=ready --timeout=300s || \
+      -n elk-development-ns --for=condition=ready --timeout=300s || \
       warn "Elasticsearch not ready in 5m — Kibana/Logstash may fail"
   fi
 fi
@@ -589,7 +589,7 @@ echo "Verify:"
 echo "  kubectl get pods -A | grep -v Completed | grep -v Running | grep -v kube-system"
 echo ""
 echo "Post-deploy steps bắt buộc:"
-echo "  1. Dremio → Hive: vào Dremio UI → Add Source → Hive → thrift://hive-metastore.bnctl-hive-development-ns:9083"
-echo "  2. Debezium: kubectl get kafkaconnector -n bnctl-kafka-development-ns"
-echo "  3. Jenkins: http://jenkins-dwh.bnctl.develop → Manage Jenkins → Clouds → Test Connection"
+echo "  1. Dremio → Hive: vào Dremio UI → Add Source → Hive → thrift://hive-metastore.hive-development-ns:9083"
+echo "  2. Debezium: kubectl get kafkaconnector -n kafka-development-ns"
+echo "  3. Jenkins: http://jenkins-dwh.develop → Manage Jenkins → Clouds → Test Connection"
 echo ""

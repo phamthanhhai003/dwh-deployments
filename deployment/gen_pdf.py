@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate BNCTL_DWH_Deployment_Guide.pdf — run from any directory."""
+"""Regenerate Deployment_Guide.pdf — run from any directory."""
 
 import os
 import subprocess
@@ -8,7 +8,7 @@ import base64
 
 from weasyprint import HTML, CSS
 
-OUTPUT   = pathlib.Path(__file__).parent / "BNCTL_DWH_Deployment_Guide.pdf"
+OUTPUT   = pathlib.Path(__file__).parent / "Deployment_Guide.pdf"
 HERE     = pathlib.Path(__file__).parent
 MMDC     = "/home/dmin/.nvm/versions/node/v20.20.0/bin/mmdc"
 MMD_FILE = HERE / "arch.mmd"
@@ -33,7 +33,7 @@ HTML_CONTENT = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8"/>
-<title>BNCTL DWH Deployment Guide</title>
+<title>DWH Deployment Guide</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -165,7 +165,7 @@ HTML_CONTENT = f"""<!DOCTYPE html>
       color: #94a3b8;
     }}
     @bottom-left {{
-      content: "BNCTL Data Warehouse — Deployment Guide";
+      content: "Data Warehouse — Deployment Guide";
       font-family: 'Inter', sans-serif;
       font-size: 8pt;
       color: #94a3b8;
@@ -393,7 +393,7 @@ HTML_CONTENT = f"""<!DOCTYPE html>
 <!-- ║         COVER PAGE           ║ -->
 <!-- ╚══════════════════════════════╝ -->
 <div class="cover">
-  <div class="cover-logo">BNCTL</div>
+  <div class="cover-logo">DWH</div>
   <div class="cover-badge">Tài liệu kỹ thuật nội bộ</div>
   <div class="cover-title">Data Warehouse<br/><span>Deployment Guide</span></div>
   <div class="cover-sub">Hướng dẫn triển khai hạ tầng từ đầu — Apache Airflow · dbt · Spark · Kafka · MinIO · ELK</div>
@@ -474,49 +474,49 @@ HTML_CONTENT = f"""<!DOCTYPE html>
   <tr><th>Service</th><th>Namespace</th><th>Helm Chart / Version</th><th>Image</th></tr>
   <tr>
     <td>Airflow</td>
-    <td><code>bnctl-airflow-development-ns</code></td>
+    <td><code>airflow-development-ns</code></td>
     <td><code>apache-airflow/airflow 1.18.0</code></td>
     <td><code>haiptjits/dwh-test:airflow-build-185</code> (CI/CD override)</td>
   </tr>
   <tr>
     <td>MinIO</td>
-    <td><code>bnctl-minio-development-ns</code></td>
+    <td><code>minio-development-ns</code></td>
     <td><code>minio/minio 5.1.0</code></td>
     <td><code>quay.io/minio/minio:RELEASE.2024-03-03T17-50-39Z</code></td>
   </tr>
   <tr>
     <td>PostgreSQL</td>
-    <td><code>bnctl-postgres-development-ns</code></td>
+    <td><code>postgres-development-ns</code></td>
     <td><code>bitnami/postgresql 18.0.11</code></td>
     <td><code>bitnami/postgresql:latest</code></td>
   </tr>
   <tr>
     <td>Redis</td>
-    <td><code>bnctl-redis-development-ns</code></td>
+    <td><code>redis-development-ns</code></td>
     <td><code>bitnami/redis 23.1.3</code></td>
     <td><code>bitnami/redis:latest</code></td>
   </tr>
   <tr>
     <td>Hive Metastore</td>
-    <td><code>bnctl-hive-development-ns</code></td>
+    <td><code>hive-development-ns</code></td>
     <td>kubectl apply (raw manifest)</td>
     <td><code>tranconggg/hive-metastore:v2</code></td>
   </tr>
   <tr>
     <td>Dremio</td>
-    <td><code>bnctl-dremio-development-ns</code></td>
+    <td><code>dremio-development-ns</code></td>
     <td><code>bitnami/dremio 3.0.13</code></td>
     <td><code>bitnamilegacy/dremio:26.0.0-debian-12-r5</code></td>
   </tr>
   <tr>
     <td>Kafka (Strimzi)</td>
-    <td><code>bnctl-kafka-development-ns</code></td>
+    <td><code>kafka-development-ns</code></td>
     <td><code>strimzi/strimzi-kafka-operator 0.45.0</code></td>
     <td><code>quay.io/strimzi/operator:0.45.0</code></td>
   </tr>
   <tr>
     <td>MSSQL</td>
-    <td><code>bnctl-kafka-development-ns</code></td>
+    <td><code>kafka-development-ns</code></td>
     <td>raw manifest</td>
     <td><code>mcr.microsoft.com/mssql/server:2022-latest</code></td>
   </tr>
@@ -528,25 +528,25 @@ HTML_CONTENT = f"""<!DOCTYPE html>
   </tr>
   <tr>
     <td>Jenkins</td>
-    <td><code>bnctl-jenkins-development-ns</code></td>
+    <td><code>jenkins-development-ns</code></td>
     <td><code>jenkins/jenkins 5.8.93</code></td>
     <td><code>jenkins/jenkins:2.516.3-jdk21</code></td>
   </tr>
   <tr>
     <td>Elasticsearch</td>
-    <td><code>bnctl-elk-development-ns</code></td>
+    <td><code>elk-development-ns</code></td>
     <td><code>elastic/elasticsearch 7.17.3</code></td>
     <td>—</td>
   </tr>
   <tr>
     <td>Kibana</td>
-    <td><code>bnctl-elk-development-ns</code></td>
+    <td><code>elk-development-ns</code></td>
     <td><code>elastic/kibana 7.17.3</code></td>
     <td>—</td>
   </tr>
   <tr>
     <td>Logstash</td>
-    <td><code>bnctl-elk-development-ns</code></td>
+    <td><code>elk-development-ns</code></td>
     <td><code>elastic/logstash 7.17.3</code></td>
     <td>—</td>
   </tr>
@@ -676,7 +676,7 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
   <span class="callout-title">--skip-secrets và Hive ConfigMap</span>
   Khi dùng <code>--skip-secrets</code>, script bỏ qua bước <code>patch_hive_minio_config()</code>.
   Nếu MinIO credentials thay đổi, hãy patch thủ công ConfigMap <code>metastore-cfg</code>
-  trong namespace <code>bnctl-hive-development-ns</code> và restart Hive Metastore.
+  trong namespace <code>hive-development-ns</code> và restart Hive Metastore.
 </div>
 
 <h2>3.3 Kiểm tra prerequisites</h2>
@@ -723,22 +723,22 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td><code>rootUser</code></td>
       <td>Text (default: <code>minioadmin</code>)</td>
-      <td><code>bnctl-minio-development-ns</code></td>
+      <td><code>minio-development-ns</code></td>
       <td><code>minio</code></td>
     </tr>
     <tr>
       <td><code>rootPassword</code></td>
       <td>Password (ẩn)</td>
-      <td><code>bnctl-minio-development-ns</code></td>
+      <td><code>minio-development-ns</code></td>
       <td><code>minio</code></td>
     </tr>
   </table>
   <div class="propagate-note">
     <strong>Auto-propagate từ rootUser + rootPassword:</strong><br/>
-    → <code>airflow-minio-conn</code> (bnctl-airflow-development-ns) — AWS connection string<br/>
-    → <code>minio-credentials</code> (bnctl-spark2-development-ns) — keys: <code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code><br/>
-    → <code>minio-credentials</code> (bnctl-elk-development-ns) — keys: <code>access_key</code> / <code>secret_key</code><br/>
-    → <code>metastore-cfg</code> ConfigMap (bnctl-hive-development-ns) — patch <code>fs.s3a.access.key</code> / <code>fs.s3a.secret.key</code>
+    → <code>airflow-minio-conn</code> (airflow-development-ns) — AWS connection string<br/>
+    → <code>minio-credentials</code> (spark2-development-ns) — keys: <code>AWS_ACCESS_KEY_ID</code> / <code>AWS_SECRET_ACCESS_KEY</code><br/>
+    → <code>minio-credentials</code> (elk-development-ns) — keys: <code>access_key</code> / <code>secret_key</code><br/>
+    → <code>metastore-cfg</code> ConfigMap (hive-development-ns) — patch <code>fs.s3a.access.key</code> / <code>fs.s3a.secret.key</code>
   </div>
 </div>
 
@@ -752,27 +752,27 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>postgres-password (superuser)</td>
       <td>Password (ẩn)</td>
-      <td><code>cluster-postgresql</code> → bnctl-postgres-development-ns</td>
+      <td><code>cluster-postgresql</code> → postgres-development-ns</td>
     </tr>
     <tr>
       <td>Airflow DB password (role <code>airflow</code>)</td>
       <td>Password — Enter = dùng postgres-password</td>
-      <td><code>airflow-metadata</code> → bnctl-airflow-development-ns (connection string)</td>
+      <td><code>airflow-metadata</code> → airflow-development-ns (connection string)</td>
     </tr>
     <tr>
       <td>PostgreSQL host</td>
-      <td>Text (default: <code>cluster-postgresql-primary.bnctl-postgres-development-ns</code>)</td>
+      <td>Text (default: <code>cluster-postgresql-primary.postgres-development-ns</code>)</td>
       <td>Dùng trong connection string Airflow metadata</td>
     </tr>
     <tr>
       <td>hive_user DB password (role <code>hive_user</code>)</td>
       <td>Password — Enter = dùng postgres-password</td>
-      <td><code>hive-metastore-secret</code> → bnctl-hive-development-ns (JDBC URL)</td>
+      <td><code>hive-metastore-secret</code> → hive-development-ns (JDBC URL)</td>
     </tr>
   </table>
   <div class="propagate-note">
     <strong>Auto-propagate:</strong><br/>
-    → <code>hive-metastore-secret</code> (bnctl-hive-development-ns) — <code>metastore-db-url</code> / <code>metastore-db-user</code> / <code>metastore-db-password</code>
+    → <code>hive-metastore-secret</code> (hive-development-ns) — <code>metastore-db-url</code> / <code>metastore-db-user</code> / <code>metastore-db-password</code>
   </div>
 </div>
 
@@ -785,7 +785,7 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>redis-password</td>
       <td>Password (ẩn)</td>
-      <td><code>redis-ha</code> → bnctl-redis-development-ns</td>
+      <td><code>redis-ha</code> → redis-development-ns</td>
     </tr>
   </table>
 </div>
@@ -799,27 +799,27 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>fernet-key</td>
       <td>Password — Enter = <strong>auto-generate</strong></td>
-      <td><code>airflow-fernet-key</code> → bnctl-airflow-development-ns</td>
+      <td><code>airflow-fernet-key</code> → airflow-development-ns</td>
     </tr>
     <tr>
       <td>api-secret-key</td>
       <td>Password — Enter = <strong>auto-generate</strong></td>
-      <td><code>airflow-api-secret-key</code> → bnctl-airflow-development-ns</td>
+      <td><code>airflow-api-secret-key</code> → airflow-development-ns</td>
     </tr>
     <tr>
       <td>jwt-secret</td>
       <td>Password — Enter = <strong>auto-generate</strong></td>
-      <td><code>airflow-jwt-secret</code> → bnctl-airflow-development-ns</td>
+      <td><code>airflow-jwt-secret</code> → airflow-development-ns</td>
     </tr>
     <tr>
       <td>Path SSH deploy key</td>
       <td>Text (path tới file <code>~/.ssh/airflow_deploy_key</code>)</td>
-      <td><code>airflow-ssh-secret</code> → bnctl-airflow-development-ns</td>
+      <td><code>airflow-ssh-secret</code> → airflow-development-ns</td>
     </tr>
     <tr>
       <td>Path Docker Hub config.json</td>
       <td>Text (path tới <code>~/.docker/config.json</code>)</td>
-      <td><code>dockerhub-credentials</code> → bnctl-airflow-development-ns</td>
+      <td><code>dockerhub-credentials</code> → airflow-development-ns</td>
     </tr>
   </table>
 </div>
@@ -834,12 +834,12 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>MSSQL SA password</td>
       <td>Password (ẩn) — min 8 ký tự, chữ hoa+thường+số+ký tự đặc biệt</td>
-      <td><code>mssql-sa-credentials</code> → bnctl-kafka-development-ns</td>
+      <td><code>mssql-sa-credentials</code> → kafka-development-ns</td>
     </tr>
     <tr>
       <td>Debezium connector password</td>
       <td>Password — Enter = dùng SA password</td>
-      <td><code>mssql-credentials</code> → bnctl-kafka-development-ns</td>
+      <td><code>mssql-credentials</code> → kafka-development-ns</td>
     </tr>
   </table>
 </div>
@@ -853,7 +853,7 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>dremio-admin-password</td>
       <td>Password (ẩn)</td>
-      <td><code>cluster-dremio</code> → bnctl-dremio-development-ns</td>
+      <td><code>cluster-dremio</code> → dremio-development-ns</td>
     </tr>
   </table>
 </div>
@@ -867,7 +867,7 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
     <tr>
       <td>GitLab Personal Access Token</td>
       <td>Password (ẩn)</td>
-      <td><code>jenkins-casc-secrets</code> → bnctl-jenkins-development-ns (key: GITLAB_API_TOKEN)</td>
+      <td><code>jenkins-casc-secrets</code> → jenkins-development-ns (key: GITLAB_API_TOKEN)</td>
     </tr>
     <tr>
       <td>Path SSH deploy key (Jenkins → Airflow)</td>
@@ -916,42 +916,42 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
   <tr>
     <td><span class="step-badge">1/10</span></td>
     <td>MinIO</td>
-    <td><code>bnctl-minio-development-ns</code></td>
+    <td><code>minio-development-ns</code></td>
     <td><code>minio/minio 5.1.0</code></td>
     <td>StatefulSet <code>minio</code> · 300s</td>
   </tr>
   <tr>
     <td><span class="step-badge">2/10</span></td>
     <td>PostgreSQL + DWH init</td>
-    <td><code>bnctl-postgres-development-ns</code></td>
+    <td><code>postgres-development-ns</code></td>
     <td><code>bitnami/postgresql 18.0.11</code></td>
     <td>StatefulSet <code>cluster-postgresql-primary</code> · 300s; sau đó chạy init SQL</td>
   </tr>
   <tr>
     <td><span class="step-badge">3/10</span></td>
     <td>Redis</td>
-    <td><code>bnctl-redis-development-ns</code></td>
+    <td><code>redis-development-ns</code></td>
     <td><code>bitnami/redis 23.1.3</code></td>
     <td>StatefulSet <code>redis-ha-node</code> · 180s</td>
   </tr>
   <tr>
     <td><span class="step-badge">4/10</span></td>
     <td>Hive Metastore + patch MinIO config</td>
-    <td><code>bnctl-hive-development-ns</code></td>
+    <td><code>hive-development-ns</code></td>
     <td>kubectl apply (manifests)</td>
     <td>Deployment <code>hive-metastore</code> · 180s → <strong>patch_hive_minio_config</strong> → restart</td>
   </tr>
   <tr>
     <td><span class="step-badge">5/10</span></td>
     <td>Dremio</td>
-    <td><code>bnctl-dremio-development-ns</code></td>
+    <td><code>dremio-development-ns</code></td>
     <td><code>bitnami/dremio 3.0.13</code></td>
     <td>StatefulSet <code>cluster-dremio-master-coordinator</code> · 300s</td>
   </tr>
   <tr>
     <td><span class="step-badge">6/10</span></td>
     <td>Kafka (Strimzi) + MSSQL + Debezium</td>
-    <td><code>bnctl-kafka-development-ns</code></td>
+    <td><code>kafka-development-ns</code></td>
     <td><code>strimzi/strimzi-kafka-operator 0.45.0</code></td>
     <td>Operator deploy → Kafka CR → MSSQL 180s → Kafka brokers 300s → Debezium Connect CR</td>
   </tr>
@@ -965,21 +965,21 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
   <tr>
     <td><span class="step-badge">8/10</span></td>
     <td>Airflow + image patch + ConfigMaps</td>
-    <td><code>bnctl-airflow-development-ns</code></td>
+    <td><code>airflow-development-ns</code></td>
     <td><code>apache-airflow/airflow 1.18.0</code></td>
     <td>Deployment <code>airflow-scheduler</code> · 600s; sau đó patch image + apply ConfigMaps + restart</td>
   </tr>
   <tr>
     <td><span class="step-badge">9/10</span></td>
     <td>Jenkins</td>
-    <td><code>bnctl-jenkins-development-ns</code></td>
+    <td><code>jenkins-development-ns</code></td>
     <td><code>jenkins/jenkins 5.8.93</code></td>
     <td>StatefulSet <code>jenkins</code> · 300s</td>
   </tr>
   <tr>
     <td><span class="step-badge">10/10</span></td>
     <td>ELK (Elasticsearch + Kibana + Logstash)</td>
-    <td><code>bnctl-elk-development-ns</code></td>
+    <td><code>elk-development-ns</code></td>
     <td><code>elastic/* 7.17.3</code></td>
     <td>Elasticsearch pods ready · 300s; sau đó Kibana + Logstash</td>
   </tr>
@@ -992,13 +992,13 @@ bash deploy.sh manifest <span class="flag">--skip-secrets</span></pre>
   <div class="cmd-block-header">bash — patch_hive_minio_config() — logic</div>
   <pre><span class="comment"># 1. Get ConfigMap JSON từ cluster</span>
 kubectl get configmap metastore-cfg \
-  -n bnctl-hive-development-ns -o json
+  -n hive-development-ns -o json
 
 <span class="comment"># 2. Python regex replace fs.s3a.* values trong core-site.xml</span>
 <span class="comment"># 3. kubectl apply để update</span>
 <span class="comment"># 4. Restart hive-metastore deployment</span>
 kubectl rollout restart deployment/hive-metastore \
-  -n bnctl-hive-development-ns</pre>
+  -n hive-development-ns</pre>
 </div>
 
 <div class="callout callout-success">
@@ -1018,19 +1018,19 @@ kubectl rollout restart deployment/hive-metastore \
 
 kubectl set image deployment/airflow-scheduler \
   scheduler="$AIRFLOW_IMAGE" scheduler-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 kubectl set image deployment/airflow-dag-processor \
   dag-processor="$AIRFLOW_IMAGE" dag-processor-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 kubectl set image deployment/airflow-api-server \
   api-server="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 kubectl set image statefulset/airflow-triggerer \
   triggerer="$AIRFLOW_IMAGE" triggerer-log-groomer="$AIRFLOW_IMAGE" \
-  -n bnctl-airflow-development-ns</pre>
+  -n airflow-development-ns</pre>
 </div>
 </div>
 
@@ -1047,61 +1047,61 @@ kubectl set image statefulset/airflow-triggerer \
   <tr>
     <td>Hive Metastore</td>
     <td>PostgreSQL</td>
-    <td><code>cluster-postgresql-primary.bnctl-postgres-development-ns:5432/hive_metastore</code></td>
+    <td><code>cluster-postgresql-primary.postgres-development-ns:5432/hive_metastore</code></td>
     <td>user: <code>hive_user</code></td>
   </tr>
   <tr>
     <td>Hive Metastore</td>
     <td>MinIO</td>
-    <td><code>http://minio.bnctl-minio-development-ns:9000</code></td>
+    <td><code>http://minio.minio-development-ns:9000</code></td>
     <td>bucket: <code>hive-warehouse</code></td>
   </tr>
   <tr>
     <td>Dremio</td>
     <td>MinIO</td>
-    <td><code>http://minio.bnctl-minio-development-ns:9000</code></td>
+    <td><code>http://minio.minio-development-ns:9000</code></td>
     <td>access key: <code>minioadmin</code></td>
   </tr>
   <tr>
     <td>Dremio</td>
     <td>Hive</td>
-    <td><code>thrift://hive-metastore.bnctl-hive-development-ns:9083</code></td>
+    <td><code>thrift://hive-metastore.hive-development-ns:9083</code></td>
     <td>cấu hình thủ công qua Dremio UI (xem mục 7.2)</td>
   </tr>
   <tr>
     <td>Airflow</td>
     <td>PostgreSQL</td>
-    <td><code>cluster-postgresql-primary.bnctl-postgres-development-ns:5432/airflow</code></td>
+    <td><code>cluster-postgresql-primary.postgres-development-ns:5432/airflow</code></td>
     <td>metadata DB — secret <code>airflow-metadata</code></td>
   </tr>
   <tr>
     <td>Airflow</td>
     <td>MinIO</td>
-    <td><code>http://minio-svc.bnctl-minio-development-ns:9000</code></td>
+    <td><code>http://minio-svc.minio-development-ns:9000</code></td>
     <td>conn id: <code>minio_conn</code> — secret <code>airflow-minio-conn</code></td>
   </tr>
   <tr>
     <td>Airflow</td>
     <td>Redis</td>
-    <td><code>redis-ha-master.bnctl-redis-development-ns:6379</code></td>
+    <td><code>redis-ha-master.redis-development-ns:6379</code></td>
     <td>Celery broker — secret <code>redis-ha</code></td>
   </tr>
   <tr>
     <td>Spark jobs</td>
     <td>Hive</td>
-    <td><code>thrift://hive-metastore.bnctl-hive-development-ns:9083</code></td>
+    <td><code>thrift://hive-metastore.hive-development-ns:9083</code></td>
     <td>Iceberg catalog</td>
   </tr>
   <tr>
     <td>Spark jobs</td>
     <td>MinIO</td>
-    <td><code>http://minio.bnctl-minio-development-ns:9000</code></td>
+    <td><code>http://minio.minio-development-ns:9000</code></td>
     <td>S3A filesystem — secret <code>minio-credentials</code> (spark2 ns)</td>
   </tr>
   <tr>
     <td>Debezium</td>
     <td>MSSQL</td>
-    <td><code>mssql.bnctl-kafka-development-ns:1433/testdb</code></td>
+    <td><code>mssql.kafka-development-ns:1433/testdb</code></td>
     <td>CDC source — secret <code>mssql-credentials</code></td>
   </tr>
   <tr>
@@ -1113,7 +1113,7 @@ kubectl set image statefulset/airflow-triggerer \
   <tr>
     <td>Logstash</td>
     <td>MinIO</td>
-    <td><code>http://minio-svc.bnctl-minio-development-ns:9000</code></td>
+    <td><code>http://minio-svc.minio-development-ns:9000</code></td>
     <td>bucket: <code>airflow-logs</code> — secret <code>minio-credentials</code> (elk ns, keys: <code>access_key</code>/<code>secret_key</code>)</td>
   </tr>
   <tr>
@@ -1132,7 +1132,7 @@ kubectl set image statefulset/airflow-triggerer \
     <td>Jenkins</td>
     <td>Kubernetes</td>
     <td><code>https://kubernetes.default</code> (in-cluster)</td>
-    <td>agent namespace: <code>bnctl-jenkins-development-ns</code>, image: <code>btthanhk4/inbound-agent:1.0.1</code></td>
+    <td>agent namespace: <code>jenkins-development-ns</code>, image: <code>btthanhk4/inbound-agent:1.0.1</code></td>
   </tr>
   <tr>
     <td>Jenkins</td>
@@ -1171,34 +1171,34 @@ kubectl logs &lt;pod-name&gt; -n &lt;namespace&gt; --tail=50</pre>
   <div class="cmd-block-header">bash — port-forward</div>
   <pre><span class="comment"># Airflow UI → http://localhost:8080</span>
 kubectl port-forward svc/airflow-api-server 8080:8080 \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 <span class="comment"># MinIO UI → http://localhost:9001</span>
 kubectl port-forward svc/minio-console 9001:9001 \
-  -n bnctl-minio-development-ns
+  -n minio-development-ns
 
 <span class="comment"># Dremio UI → http://localhost:9047</span>
 kubectl port-forward svc/cluster-dremio 9047:9047 \
-  -n bnctl-dremio-development-ns
+  -n dremio-development-ns
 
 <span class="comment"># Kafka UI → http://localhost:8080</span>
 kubectl port-forward svc/kafka-ui 8080:80 \
-  -n bnctl-kafka-development-ns
+  -n kafka-development-ns
 
 <span class="comment"># Kibana → http://localhost:5601</span>
 kubectl port-forward svc/kibana-kibana 5601:5601 \
-  -n bnctl-elk-development-ns
+  -n elk-development-ns
 
 <span class="comment"># Jenkins → http://localhost:8090</span>
 kubectl port-forward svc/jenkins 8090:8080 \
-  -n bnctl-jenkins-development-ns</pre>
+  -n jenkins-development-ns</pre>
 </div>
 
 <div class="cmd-block">
   <div class="cmd-block-header">bash — verify DAGs đã load</div>
-  <pre>POD=$(kubectl get pods -n bnctl-airflow-development-ns \
+  <pre>POD=$(kubectl get pods -n airflow-development-ns \
   -l component=dag-processor -o jsonpath="{{.items[0].metadata.name}}")
-kubectl exec -n bnctl-airflow-development-ns $POD \
+kubectl exec -n airflow-development-ns $POD \
   -c dag-processor -- ls /opt/airflow/dags/repo/dags/</pre>
 </div>
 
@@ -1208,17 +1208,17 @@ kubectl exec -n bnctl-airflow-development-ns $POD \
   Dremio không đọc Hive config từ <code>dremio.conf</code> — phải add source thủ công qua UI.
 </div>
 <ol style="margin:10px 0 10px 20px">
-  <li>Vào Dremio UI: <code>http://dremio-dwh.bnctl.develop</code> (hoặc port-forward <code>9047</code>)</li>
+  <li>Vào Dremio UI: <code>http://dremio-dwh.develop</code> (hoặc port-forward <code>9047</code>)</li>
   <li><strong>Add Source</strong> → chọn <strong>Hive 2.x / 3.x</strong></li>
   <li>Điền:
     <ul>
-      <li><strong>Hive Metastore Host:</strong> <code>hive-metastore.bnctl-hive-development-ns.svc.cluster.local</code></li>
+      <li><strong>Hive Metastore Host:</strong> <code>hive-metastore.hive-development-ns.svc.cluster.local</code></li>
       <li><strong>Port:</strong> <code>9083</code></li>
     </ul>
   </li>
   <li>Tab <strong>Storage</strong> → bật <strong>Enable S3-compatible storage</strong> → điền:
     <ul>
-      <li><strong>Endpoint:</strong> <code>http://minio.bnctl-minio-development-ns.svc.cluster.local:9000</code></li>
+      <li><strong>Endpoint:</strong> <code>http://minio.minio-development-ns.svc.cluster.local:9000</code></li>
       <li><strong>Access Key:</strong> <code>minioadmin</code></li>
       <li><strong>Secret Key:</strong> (MinIO password đã set lúc deploy)</li>
       <li><strong>Path-style access:</strong> ✅ bật</li>
@@ -1231,11 +1231,11 @@ kubectl exec -n bnctl-airflow-development-ns $POD \
 <div class="cmd-block">
   <div class="cmd-block-header">bash — kiểm tra Debezium</div>
   <pre><span class="comment"># Xem trạng thái KafkaConnector CRD — expected: RUNNING</span>
-kubectl get kafkaconnector -n bnctl-kafka-development-ns
+kubectl get kafkaconnector -n kafka-development-ns
 <span class="comment"># mssql-source-connector   RUNNING</span>
 
 <span class="comment"># Log Kafka Connect nếu lỗi</span>
-kubectl logs -n bnctl-kafka-development-ns \
+kubectl logs -n kafka-development-ns \
   -l strimzi.io/cluster=debezium-connect --tail=50</pre>
 </div>
 
@@ -1249,7 +1249,7 @@ kubectl logs -n bnctl-kafka-development-ns \
 <div class="cmd-block">
   <div class="cmd-block-header">bash — Jenkins admin password</div>
   <pre><span class="comment"># Lấy admin password từ secret</span>
-kubectl exec -n bnctl-jenkins-development-ns statefulset/jenkins \
+kubectl exec -n jenkins-development-ns statefulset/jenkins \
   -c jenkins -- cat /run/secrets/additional/chart-admin-password</pre>
 </div>
 
@@ -1271,11 +1271,11 @@ kubectl exec -n bnctl-jenkins-development-ns statefulset/jenkins \
 <div class="cmd-block">
   <div class="cmd-block-header">bash</div>
   <pre><span class="comment"># Password trong Helm values (field: webserverSecretKey)</span>
-helm get values airflow -n bnctl-airflow-development-ns | grep -i password
+helm get values airflow -n airflow-development-ns | grep -i password
 
 <span class="comment"># Hoặc xem secret trực tiếp</span>
 kubectl get secret airflow-webserver-secret-key \
-  -n bnctl-airflow-development-ns \
+  -n airflow-development-ns \
   -o jsonpath="{{.data.webserver-secret-key}}" | base64 -d</pre>
 </div>
 
@@ -1386,27 +1386,27 @@ bash deploy-dev.sh <span class="flag">--skip-secrets</span></pre>
   <tr>
     <td>Airflow pod <code>CrashLoopBackOff</code></td>
     <td>DB migration chưa xong, secret thiếu, image pull lỗi</td>
-    <td><code>kubectl logs airflow-scheduler-* -n bnctl-airflow-development-ns --previous</code> → xem error; kiểm tra secret <code>airflow-metadata</code> có đúng connection string không</td>
+    <td><code>kubectl logs airflow-scheduler-* -n airflow-development-ns --previous</code> → xem error; kiểm tra secret <code>airflow-metadata</code> có đúng connection string không</td>
   </tr>
   <tr>
     <td>Hive Metastore không start</td>
     <td>DB <code>hive_metastore</code> chưa tạo, secret <code>hive-metastore-secret</code> sai JDBC URL</td>
-    <td>Verify <code>init-dwh-databases.sql</code> đã chạy thành công; <code>kubectl describe secret hive-metastore-secret -n bnctl-hive-development-ns</code></td>
+    <td>Verify <code>init-dwh-databases.sql</code> đã chạy thành công; <code>kubectl describe secret hive-metastore-secret -n hive-development-ns</code></td>
   </tr>
   <tr>
     <td>Spark jobs fail <code>S3AException</code></td>
     <td>MinIO credentials sai trong secret <code>minio-credentials</code> (Spark ns) hoặc Hive core-site.xml chưa patch</td>
-    <td>Verify: <code>kubectl get secret minio-credentials -n bnctl-spark2-development-ns -o yaml</code>; chạy lại <code>patch_hive_minio_config</code> thủ công nếu cần</td>
+    <td>Verify: <code>kubectl get secret minio-credentials -n spark2-development-ns -o yaml</code>; chạy lại <code>patch_hive_minio_config</code> thủ công nếu cần</td>
   </tr>
   <tr>
     <td>Debezium connector <code>FAILED</code></td>
     <td>MSSQL chưa enable CDC, Kafka broker chưa ready, password sai</td>
-    <td><code>kubectl get kafkaconnector -n bnctl-kafka-development-ns</code> → xem <code>status.conditions</code>; check MSSQL: <code>SELECT is_cdc_enabled FROM sys.databases</code></td>
+    <td><code>kubectl get kafkaconnector -n kafka-development-ns</code> → xem <code>status.conditions</code>; check MSSQL: <code>SELECT is_cdc_enabled FROM sys.databases</code></td>
   </tr>
   <tr>
     <td>ELK pod fail <code>secret not found</code></td>
     <td>Secret <code>minio-credentials</code> trong ELK namespace thiếu (chạy với <code>--skip-secrets</code>)</td>
-    <td>Chạy <code>collect_secrets()</code> độc lập hoặc tạo thủ công: <code>kubectl create secret generic minio-credentials --from-literal=access_key=... --from-literal=secret_key=... -n bnctl-elk-development-ns</code></td>
+    <td>Chạy <code>collect_secrets()</code> độc lập hoặc tạo thủ công: <code>kubectl create secret generic minio-credentials --from-literal=access_key=... --from-literal=secret_key=... -n elk-development-ns</code></td>
   </tr>
   <tr>
     <td>Jenkins không spawn pod agents</td>
@@ -1421,7 +1421,7 @@ bash deploy-dev.sh <span class="flag">--skip-secrets</span></pre>
   <tr>
     <td>PostgreSQL init SQL fail</td>
     <td>Pod chưa fully ready khi chạy init, PGPASSWORD sai</td>
-    <td>Script dùng <code>PGPASSWORD=$(cat $POSTGRES_PASSWORD_FILE)</code> — verify: <code>kubectl exec -it cluster-postgresql-primary-0 -n bnctl-postgres-development-ns -- psql -U postgres -l</code></td>
+    <td>Script dùng <code>PGPASSWORD=$(cat $POSTGRES_PASSWORD_FILE)</code> — verify: <code>kubectl exec -it cluster-postgresql-primary-0 -n postgres-development-ns -- psql -U postgres -l</code></td>
   </tr>
 </table>
 
@@ -1432,11 +1432,11 @@ bash deploy-dev.sh <span class="flag">--skip-secrets</span></pre>
 helm upgrade airflow apache-airflow/airflow \
   --version 1.18.0 \
   -f deployment/airflow/values-full.yaml \
-  -n bnctl-airflow-development-ns
+  -n airflow-development-ns
 
 <span class="comment"># Restart deployment sau khi thay đổi secret</span>
 kubectl rollout restart deployment/airflow-scheduler \
-  -n bnctl-airflow-development-ns</pre>
+  -n airflow-development-ns</pre>
 </div>
 
 <h2>9.2 Reset và deploy lại toàn bộ</h2>
@@ -1447,14 +1447,14 @@ kubectl rollout restart deployment/airflow-scheduler \
 <div class="cmd-block">
   <div class="cmd-block-header">bash — uninstall tất cả Helm releases</div>
   <pre><span class="comment"># Uninstall từng release</span>
-helm uninstall airflow  -n bnctl-airflow-development-ns
-helm uninstall minio    -n bnctl-minio-development-ns
-helm uninstall cluster  -n bnctl-postgres-development-ns
-helm uninstall redis-ha -n bnctl-redis-development-ns
+helm uninstall airflow  -n airflow-development-ns
+helm uninstall minio    -n minio-development-ns
+helm uninstall cluster  -n postgres-development-ns
+helm uninstall redis-ha -n redis-development-ns
 <span class="comment"># ... tương tự cho các service khác</span>
 
 <span class="comment"># Xóa namespace (xóa hết resources bên trong)</span>
-kubectl delete namespace bnctl-airflow-development-ns
+kubectl delete namespace airflow-development-ns
 <span class="comment"># ... tương tự</span>
 
 <span class="comment"># Deploy lại từ đầu</span>

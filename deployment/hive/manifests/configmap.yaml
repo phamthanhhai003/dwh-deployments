@@ -1,7 +1,7 @@
 apiVersion: v1
 data:
   core-site.xml: "<configuration>\n  <property>\n    <name>fs.s3a.endpoint</name>\n\
-    \    <value>http://minio.bnctl-minio-development-ns.svc.cluster.local:9000</value>\n\
+    \    <value>http://minio.minio-development-ns.svc.cluster.local:9000</value>\n\
     \  </property>\n  <property>\n    <name>fs.s3a.access.key</name>\n    <value>minioadmin</value>\n\
     \  </property>\n  <property>\n    <name>fs.s3a.secret.key</name>\n    <value>minio-secret-key-change-me</value>\n\
     \  </property>\n  <property>\n    <name>fs.s3a.path.style.access</name>\n    <value>true</value>\n\
@@ -12,12 +12,12 @@ data:
     \  </property>\n  <property>\n    <name>dremio.s3.compat</name>\n    <value>true</value>\n\
     \  </property>\n</configuration>\n"
   hive-site.xml: "<configuration>\n  <property>\n    <name>hive.metastore.uris</name>\n\
-    \    <value>thrift://hive-metastore.bnctl-hive-development-ns.svc.cluster.local:9083</value>\n\
+    \    <value>thrift://hive-metastore.hive-development-ns.svc.cluster.local:9083</value>\n\
     \  </property>\n  <property>\n    <name>hive.metastore.warehouse.dir</name>\n\
     \    <value>s3a://hive-warehouse/</value>\n  </property>\n</configuration>\n"
   metastore-site.xml: "<configuration>\n  <property>\n    <name>javax.jdo.option.ConnectionDriverName</name>\n\
     \    <value>org.postgresql.Driver</value>\n  </property>\n\n  <property>\n   \
-    \ <name>javax.jdo.option.ConnectionURL</name>\n    <value>jdbc:postgresql://cluster-postgresql-primary.bnctl-postgres-development-ns.svc.cluster.local:5432/hive_metastore</value>\n\
+    \ <name>javax.jdo.option.ConnectionURL</name>\n    <value>jdbc:postgresql://cluster-postgresql-primary.postgres-development-ns.svc.cluster.local:5432/hive_metastore</value>\n\
     \  </property>\n\n  <property>\n    <name>javax.jdo.option.ConnectionUserName</name>\n\
     \    <value>hive_user</value>\n  </property>\n\n  <property>\n    <name>javax.jdo.option.ConnectionPassword</name>\n\
     \    <value>hive_password</value>\n  </property>\n\n  <property>\n    <name>datanucleus.schema.autoCreateAll</name>\n\
@@ -31,4 +31,4 @@ data:
 kind: ConfigMap
 metadata:
   name: metastore-cfg
-  namespace: bnctl-hive-development-ns
+  namespace: hive-development-ns

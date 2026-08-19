@@ -48,7 +48,7 @@ externalS3:
   authentication: accesskey
   bucket: dremio
   disableCertChecking: true
-  host: minio.bnctl-minio-development-ns.svc.cluster.local
+  host: minio.minio-development-ns.svc.cluster.local
   path: /dremio
   port: 9000
   protocol: http

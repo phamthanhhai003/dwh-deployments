@@ -2,7 +2,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: mssql-data
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   accessModes:
   - ReadWriteOnce
@@ -18,7 +18,7 @@ metadata:
   labels:
     app: kafka-ui
   name: kafka-ui
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -86,7 +86,7 @@ metadata:
   labels:
     app: mssql
   name: mssql
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -160,7 +160,7 @@ metadata:
   labels:
     app: kafka-ui
   name: kafka-ui
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   externalTrafficPolicy: Cluster
   internalTrafficPolicy: Cluster
@@ -179,7 +179,7 @@ metadata:
   labels:
     app: mssql
   name: mssql
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   externalTrafficPolicy: Cluster
   internalTrafficPolicy: Cluster

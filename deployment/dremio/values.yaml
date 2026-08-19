@@ -39,13 +39,13 @@ externalS3:
   accessKeyID: minioadmin
   accessKeySecret: minio-secret-key-change-me
   disableCertChecking: true
-  host: minio.bnctl-minio-development-ns.svc.cluster.local
+  host: minio.minio-development-ns.svc.cluster.local
   path: /dremio
   port: 9000
   protocol: http
 ingress:
   enabled: true
-  hostname: dremio-dwh.bnctl.develop
+  hostname: dremio-dwh.develop
   ingressClassName: nginx
   pathType: Prefix
   tls: true

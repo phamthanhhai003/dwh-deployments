@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hive-metastore
-  namespace: bnctl-hive-development-ns
+  namespace: hive-development-ns
 spec:
   progressDeadlineSeconds: 600
   replicas: 1

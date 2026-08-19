@@ -2,7 +2,7 @@ apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaConnect
 metadata:
   name: debezium-connect
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   bootstrapServers: cdc-kafka-bootstrap:9092
   config:
@@ -41,7 +41,7 @@ metadata:
   labels:
     strimzi.io/cluster: debezium-connect
   name: mssql-source-connector
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
 spec:
   class: io.debezium.connector.sqlserver.SqlServerConnector
   config:

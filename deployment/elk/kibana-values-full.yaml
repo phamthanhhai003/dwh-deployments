@@ -6,7 +6,7 @@ ingress:
   className: nginx
   enabled: true
   hosts:
-  - host: kibana-dwh.bnctl.develop
+  - host: kibana-dwh.develop
     paths:
     - path: /
 resources:

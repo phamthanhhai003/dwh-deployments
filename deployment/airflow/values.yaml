@@ -43,13 +43,13 @@ dags:
     knownHosts: 'gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf
 
       '
-    repo: git@gitlab.com:neonstudio/bnctl-data-warehouse/airflow_orchestration.git
+    repo: git@gitlab.com:neonstudio/data-warehouse/airflow_orchestration.git
     sshKeySecret: airflow-ssh-secret
     subPath: dags
 data:
   metadataConnection:
     db: airflow
-    host: cluster-postgresql-primary.bnctl-postgres-development-ns.svc.cluster.local
+    host: cluster-postgresql-primary.postgres-development-ns.svc.cluster.local
     pass: airflow_secure_password
     user: airflow
 env:
@@ -60,7 +60,7 @@ env:
 - name: AIRFLOW__LOGGING__REMOTE_LOG_CONN_ID
   value: minio
 - name: AIRFLOW_CONN_MINIO
-  value: 'aws://minioadmin:minio-secret-key-change-me@/?endpoint_url=http%3A%2F%2Fminio-svc.bnctl-minio-development-ns.svc.cluster.local%3A9000
+  value: 'aws://minioadmin:minio-secret-key-change-me@/?endpoint_url=http%3A%2F%2Fminio-svc.minio-development-ns.svc.cluster.local%3A9000
 
     '
 executor: KubernetesExecutor
@@ -83,9 +83,9 @@ ingress:
       kubernetes.io/ingress.class: nginx
       nginx.ingress.kubernetes.io/rewrite-target: /
     enabled: true
-    host: airflow-dwh.bnctl.develop
+    host: airflow-dwh.develop
     hosts:
-    - name: airflow-dwh.bnctl.develop
+    - name: airflow-dwh.develop
     ingressClassName: nginx
     pathType: Prefix
 migrateDatabaseJob:

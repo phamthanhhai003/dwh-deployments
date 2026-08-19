@@ -4,7 +4,7 @@
 consoleIngress:
   enabled: true
   hosts:
-  - minio-dwh.bnctl.develop
+  - minio-dwh.develop
   ingressClassName: nginx
 consoleService:
   nodePort: 31001
@@ -34,7 +34,7 @@ buckets:
 ingress:
   enabled: true
   hosts:
-  - minio-dwh-api.bnctl.develop
+  - minio-dwh-api.develop
   ingressClassName: nginx
 mode: distributed
 persistence:

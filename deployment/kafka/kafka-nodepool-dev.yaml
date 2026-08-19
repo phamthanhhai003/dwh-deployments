@@ -2,7 +2,7 @@ apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaNodePool
 metadata:
   name: broker
-  namespace: bnctl-kafka-development-ns
+  namespace: kafka-development-ns
   labels:
     strimzi.io/cluster: cdc
 spec:

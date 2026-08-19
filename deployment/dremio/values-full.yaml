@@ -76,14 +76,14 @@ externalS3:
   authentication: accesskey
   bucket: dremio
   disableCertChecking: true
-  host: minio.bnctl-minio-development-ns.svc.cluster.local
+  host: minio.minio-development-ns.svc.cluster.local
   path: /dremio
   port: 9000
   protocol: http
   region: us-east-1
 ingress:
   enabled: true
-  hostname: dremio-dwh.bnctl.develop
+  hostname: dremio-dwh.develop
   ingressClassName: nginx
   path: /
   pathType: Prefix

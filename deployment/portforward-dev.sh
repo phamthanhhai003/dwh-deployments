@@ -49,14 +49,14 @@ echo -e "${CYAN}║  Port-forwarding dev services → localhost            ║${
 echo -e "${CYAN}╚══════════════════════════════════════════════════════╝${NC}"
 echo ""
 
-pf "Airflow UI"     bnctl-airflow-development-ns   airflow-api-server  31080  8080
-pf "MinIO Console"  bnctl-minio-development-ns      minio-console       31001  9001
-pf "MinIO API"      bnctl-minio-development-ns      minio               31002  9000
-pf "Dremio UI"      bnctl-dremio-development-ns     dremio              31047  9047
-pf "Dremio JDBC"    bnctl-dremio-development-ns     dremio              31100  31010
-pf "Jenkins UI"     bnctl-jenkins-development-ns    jenkins             31006  8080
-pf "Kafka UI"       bnctl-kafka-development-ns      kafka-ui            31005  8080
-pf "PostgreSQL"     bnctl-postgres-development-ns   cluster-postgresql  31432  5432
+pf "Airflow UI"     airflow-development-ns   airflow-api-server  31080  8080
+pf "MinIO Console"  minio-development-ns      minio-console       31001  9001
+pf "MinIO API"      minio-development-ns      minio               31002  9000
+pf "Dremio UI"      dremio-development-ns     dremio              31047  9047
+pf "Dremio JDBC"    dremio-development-ns     dremio              31100  31010
+pf "Jenkins UI"     jenkins-development-ns    jenkins             31006  8080
+pf "Kafka UI"       kafka-development-ns      kafka-ui            31005  8080
+pf "PostgreSQL"     postgres-development-ns   cluster-postgresql  31432  5432
 
 echo ""
 echo "  Dừng:  bash portforward-dev.sh --stop  hoặc Ctrl+C"

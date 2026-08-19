@@ -7,7 +7,7 @@
 -- khi deploy Hive Metastore và Airflow.
 --
 -- Chạy:
---   kubectl exec -n bnctl-postgres-development-ns cluster-postgresql-primary-0 \
+--   kubectl exec -n postgres-development-ns cluster-postgresql-primary-0 \
 --     -c postgresql -- sh -c 'PGPASSWORD=$(cat $POSTGRES_PASSWORD_FILE) psql -U postgres' \
 --     < deployment/postgres/init-dwh-databases.sql
 --

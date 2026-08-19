@@ -8,13 +8,13 @@ controller:
         \n  securityRealm: \"local\"\n"
   ingress:
     enabled: true
-    hostName: jenkins-dwh.bnctl.develop
+    hostName: jenkins-dwh.develop
     ingressClassName: nginx
   initContainerEnv:
   - name: JENKINS_UC_DOWNLOAD
     value: https://updates.jenkins.io
   installPlugins: false
-  jenkinsUrl: https://jenkins-dwh.bnctl.develop/
+  jenkinsUrl: https://jenkins-dwh.develop/
   nodePort: 31006
   serviceType: NodePort
 persistence:

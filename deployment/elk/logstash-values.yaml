@@ -13,7 +13,7 @@ extraEnvs:
       name: minio-credentials
 logstashPipeline:
   logstash.conf: "input {\n  s3 {\n    bucket => \"airflow-logs\"\n    endpoint =>\
-    \ \"http://minio-svc.bnctl-minio-development-ns.svc.cluster.local:9000\"\n   \
+    \ \"http://minio-svc.minio-development-ns.svc.cluster.local:9000\"\n   \
     \ access_key_id => \"${MINIO_ACCESS_KEY}\"\n    secret_access_key => \"${MINIO_SECRET_KEY}\"\
     \n    codec => \"json_lines\"\n    interval => 60\n    additional_settings =>\
     \ {\n      force_path_style => true\n    }\n    sincedb_path => \"/usr/share/logstash/data/.sincedb_airflow\"\

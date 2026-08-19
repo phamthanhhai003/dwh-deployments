@@ -2,7 +2,7 @@
 ---
 spark:
   jobNamespaces:
-  - bnctl-spark2-development-ns
+  - spark2-development-ns
 
 webhook:
   enable: true
